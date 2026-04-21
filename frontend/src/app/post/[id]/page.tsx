@@ -15,6 +15,8 @@ interface PageParams {
   params: Promise<{ id: string }>;
 }
 
+export const revalidate = 60;
+
 function summarize(content: string, max = 160): string {
   const flat = content.replace(/\s+/g, ' ').trim();
   if (flat.length <= max) return flat;
@@ -39,7 +41,7 @@ export async function generateMetadata({ params }: PageParams): Promise<Metadata
   if (!Number.isInteger(postId) || postId <= 0) {
     return { title: '文章不存在' };
   }
-  const post = await serverGetPost(postId);
+  const post = await serverGetPost(postId, { revalidate: 60 });
   if (!post || post.status !== 'published') {
     return { title: '文章不存在', robots: { index: false, follow: false } };
   }
@@ -64,7 +66,7 @@ export default async function PostDetailPage({ params }: PageParams) {
   const postId = Number.parseInt(id, 10);
   if (!Number.isInteger(postId) || postId <= 0) notFound();
 
-  const post = await serverGetPost(postId);
+  const post = await serverGetPost(postId, { revalidate: 60 });
   if (!post || post.status !== 'published') notFound();
 
   const ld = {

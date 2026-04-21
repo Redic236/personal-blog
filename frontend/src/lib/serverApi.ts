@@ -2,10 +2,25 @@ import type { ApiResponse, ArchiveGroup, Post, PostListResult } from '@/types/ap
 
 const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:3000';
 
-async function serverFetch<T>(path: string, init?: RequestInit): Promise<ApiResponse<T>> {
+interface FetchOpts {
+  revalidate?: number;
+  tags?: string[];
+}
+
+async function serverFetch<T>(path: string, opts: FetchOpts = {}): Promise<ApiResponse<T>> {
   const url = `${BACKEND_URL}${path}`;
+  const nextConfig: { revalidate?: number; tags?: string[] } = {};
+  if (opts.revalidate !== undefined) nextConfig.revalidate = opts.revalidate;
+  if (opts.tags !== undefined) nextConfig.tags = opts.tags;
+
   try {
-    const res = await fetch(url, { cache: 'no-store', ...init });
+    const init: RequestInit & { next?: { revalidate?: number; tags?: string[] } } = {};
+    if (Object.keys(nextConfig).length > 0) {
+      init.next = nextConfig;
+    } else {
+      init.cache = 'no-store';
+    }
+    const res = await fetch(url, init);
     const text = await res.text();
     const json = text ? (JSON.parse(text) as ApiResponse<T>) : null;
     if (!res.ok && !json) {
@@ -18,8 +33,8 @@ async function serverFetch<T>(path: string, init?: RequestInit): Promise<ApiResp
   }
 }
 
-export async function serverGetPost(id: number): Promise<Post | null> {
-  const res = await serverFetch<{ post: Post }>(`/api/posts/${id}`);
+export async function serverGetPost(id: number, opts?: FetchOpts): Promise<Post | null> {
+  const res = await serverFetch<{ post: Post }>(`/api/posts/${id}`, opts);
   if (!res.success || !res.data) return null;
   return res.data.post;
 }
