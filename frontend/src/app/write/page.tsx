@@ -9,6 +9,7 @@ import { extractApiError } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { ProtectedRoute } from '@/auth/ProtectedRoute';
 import { MarkdownEditor } from '@/components/MarkdownEditor';
+import { useToast } from '@/components/Toast';
 import type { PostStatus } from '@/types/api';
 
 const MAX_TITLE = 100;
@@ -50,6 +51,7 @@ function WriteForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { user } = useAuth();
+  const toast = useToast();
 
   const editIdRaw = searchParams.get('id');
   const editId = useMemo(() => {
@@ -168,6 +170,11 @@ function WriteForm() {
       const saved = isEdit && editId !== null
         ? await updatePost(editId, payload)
         : await createPost(payload);
+      const msg =
+        saved.status === 'draft'
+          ? isEdit ? '已保存为草稿' : '草稿已保存'
+          : isEdit ? '文章已更新' : '文章已发布';
+      toast.show(msg, { type: 'success' });
       const dest = saved.status === 'draft' ? '/profile' : `/post/${saved.id}`;
       router.replace(dest);
     } catch (err) {

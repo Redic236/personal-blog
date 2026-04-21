@@ -12,6 +12,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { ProtectedRoute } from '@/auth/ProtectedRoute';
 import { Avatar } from '@/components/Avatar';
 import { SkeletonPostList } from '@/components/Skeleton';
+import { useToast } from '@/components/Toast';
 import type { Post } from '@/types/api';
 
 const TABS: { value: MineStatusFilter; label: string }[] = [
@@ -28,6 +29,7 @@ function formatDate(iso: string): string {
 
 function ProfileView() {
   const { user, token, login } = useAuth();
+  const toast = useToast();
   const [tab, setTab] = useState<MineStatusFilter>('all');
   const [items, setItems] = useState<Post[]>([]);
   const [total, setTotal] = useState(0);
@@ -55,6 +57,7 @@ function ProfileView() {
     try {
       const result = await uploadImage(file);
       await persistAvatar(result.url);
+      toast.show('头像已更新', { type: 'success' });
     } catch (err) {
       setAvatarError(extractApiError(err));
     } finally {
@@ -68,6 +71,7 @@ function ProfileView() {
     setAvatarError(null);
     try {
       await persistAvatar(null);
+      toast.show('头像已移除', { type: 'success' });
     } catch (err) {
       setAvatarError(extractApiError(err));
     } finally {
@@ -112,6 +116,7 @@ function ProfileView() {
       await deletePost(post.id);
       setItems((prev) => prev.filter((p) => p.id !== post.id));
       setTotal((prev) => Math.max(0, prev - 1));
+      toast.show(`已删除${kind}`, { type: 'success' });
     } catch (err) {
       setError(extractApiError(err));
     } finally {

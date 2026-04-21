@@ -9,6 +9,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { Avatar } from './Avatar';
 import { Pagination } from './Pagination';
 import { Skeleton } from './Skeleton';
+import { useToast } from './Toast';
 import type { Comment } from '@/types/api';
 
 const PAGE_SIZE = 10;
@@ -40,6 +41,7 @@ function formatDateTime(iso: string): string {
 
 export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
   const { isAuthenticated, user } = useAuth();
+  const toast = useToast();
   const sectionRef = useRef<HTMLElement>(null);
 
   const [items, setItems] = useState<Comment[]>([]);
@@ -142,6 +144,7 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
     try {
       const comment = await createComment(postId, trimmed);
       setContent('');
+      toast.show('评论已发布', { type: 'success' });
       if (page === 1) {
         setItems((prev) => [{ ...comment, replies: [] }, ...prev].slice(0, PAGE_SIZE));
         setTotal((prev) => prev + 1);
@@ -199,6 +202,7 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
       );
       expandThread(topLevelId);
       closeReplyForm();
+      toast.show('回复已发布', { type: 'success' });
     } catch (err) {
       setReplyError(extractApiError(err));
     } finally {
@@ -217,6 +221,7 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
     setDeletingId(comment.id);
     try {
       await deleteComment(comment.id);
+      toast.show('评论已删除', { type: 'success' });
       if (topLevelId === null) {
         setItems((prev) => prev.filter((c) => c.id !== comment.id));
         setTotal((prev) => Math.max(0, prev - 1));

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { deletePost } from '@/api/posts';
 import { extractApiError } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
+import { useToast } from '@/components/Toast';
 
 interface PostOwnerActionsProps {
   postId: number;
@@ -15,6 +16,7 @@ interface PostOwnerActionsProps {
 export function PostOwnerActions({ postId, postTitle, authorId }: PostOwnerActionsProps) {
   const { user, hydrated } = useAuth();
   const router = useRouter();
+  const toast = useToast();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,6 +32,7 @@ export function PostOwnerActions({ postId, postTitle, authorId }: PostOwnerActio
     setDeleting(true);
     try {
       await deletePost(postId);
+      toast.show('文章已删除', { type: 'success' });
       router.push('/');
     } catch (err) {
       setError(extractApiError(err));
