@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listMinePosts } from '../api/posts';
+import { deletePost, listMinePosts } from '../api/posts';
 import type { MineStatusFilter } from '../api/posts';
 import { extractApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
@@ -25,6 +25,7 @@ export function ProfilePage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,6 +49,27 @@ export function ProfilePage() {
       cancelled = true;
     };
   }, [tab]);
+
+  async function handleDelete(post: Post): Promise<void> {
+    if (deletingId !== null) return;
+    const kind = post.status === 'draft' ? '草稿' : '文章';
+    const confirmed = window.confirm(
+      `确认删除${kind}「${post.title}」？此操作不可恢复。`
+    );
+    if (!confirmed) return;
+
+    setDeletingId(post.id);
+    setError(null);
+    try {
+      await deletePost(post.id);
+      setItems((prev) => prev.filter((p) => p.id !== post.id));
+      setTotal((prev) => Math.max(0, prev - 1));
+    } catch (err) {
+      setError(extractApiError(err));
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   return (
     <section className="profile-page">
@@ -90,6 +112,7 @@ export function ProfilePage() {
       <ul className="profile-post-list">
         {items.map((post) => {
           const target = post.status === 'draft' ? `/write?id=${post.id}` : `/post/${post.id}`;
+          const isDeleting = deletingId === post.id;
           return (
             <li key={post.id} className="profile-post-item">
               <Link to={target} className="profile-post-link">
@@ -102,6 +125,16 @@ export function ProfilePage() {
                 )}
                 <span className="profile-post-date">{formatDate(post.updated_at)}</span>
               </Link>
+              <button
+                type="button"
+                className="profile-post-delete"
+                onClick={() => handleDelete(post)}
+                disabled={isDeleting}
+                title="删除"
+                aria-label={`删除：${post.title}`}
+              >
+                {isDeleting ? '…' : '🗑'}
+              </button>
             </li>
           );
         })}
