@@ -42,6 +42,11 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
 
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
+  const [replyingTo, setReplyingTo] = useState<number | null>(null);
+  const [replyContent, setReplyContent] = useState('');
+  const [replySubmitting, setReplySubmitting] = useState(false);
+  const [replyError, setReplyError] = useState<string | null>(null);
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -103,7 +108,7 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
     setSubmitError(null);
     try {
       const comment = await createComment(postId, trimmed);
-      setItems((prev) => [comment, ...prev]);
+      setItems((prev) => [{ ...comment, replies: [] }, ...prev]);
       setTotal((prev) => prev + 1);
       setContent('');
     } catch (err) {
@@ -113,7 +118,60 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
     }
   }
 
-  async function handleDelete(comment: Comment): Promise<void> {
+  function openReplyForm(parent: Comment): void {
+    if (!isAuthenticated) return;
+    setReplyingTo(parent.id);
+    setReplyContent(`@${parent.author.username} `);
+    setReplyError(null);
+  }
+
+  function closeReplyForm(): void {
+    setReplyingTo(null);
+    setReplyContent('');
+    setReplyError(null);
+  }
+
+  async function handleReplySubmit(
+    e: FormEvent<HTMLFormElement>,
+    targetId: number,
+    topLevelId: number
+  ): Promise<void> {
+    e.preventDefault();
+    if (replySubmitting) return;
+
+    const trimmed = replyContent.trim();
+    if (!trimmed) {
+      setReplyError('回复内容不能为空');
+      return;
+    }
+    if (trimmed.length > MAX_CONTENT) {
+      setReplyError(`回复长度不能超过 ${MAX_CONTENT}`);
+      return;
+    }
+
+    setReplySubmitting(true);
+    setReplyError(null);
+    try {
+      const reply = await createComment(postId, trimmed, targetId);
+      setItems((prev) =>
+        prev.map((top) =>
+          top.id === topLevelId
+            ? { ...top, replies: [...(top.replies ?? []), reply] }
+            : top
+        )
+      );
+      closeReplyForm();
+    } catch (err) {
+      setReplyError(extractApiError(err));
+    } finally {
+      setReplySubmitting(false);
+    }
+  }
+
+  async function handleDelete(
+    comment: Comment,
+    topLevelId: number | null
+  ): Promise<void> {
     if (deletingId !== null) return;
     const confirmed = window.confirm('确认删除这条评论？');
     if (!confirmed) return;
@@ -121,8 +179,23 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
     setDeletingId(comment.id);
     try {
       await deleteComment(comment.id);
-      setItems((prev) => prev.filter((c) => c.id !== comment.id));
-      setTotal((prev) => Math.max(0, prev - 1));
+      if (topLevelId === null) {
+        // top-level: drop from list; total reflects top-level count
+        setItems((prev) => prev.filter((c) => c.id !== comment.id));
+        setTotal((prev) => Math.max(0, prev - 1));
+      } else {
+        // reply: only remove from its parent
+        setItems((prev) =>
+          prev.map((top) =>
+            top.id === topLevelId
+              ? {
+                  ...top,
+                  replies: (top.replies ?? []).filter((r) => r.id !== comment.id),
+                }
+              : top
+          )
+        );
+      }
     } catch (err) {
       setListError(extractApiError(err));
     } finally {
@@ -130,8 +203,50 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
     }
   }
 
+  function renderComment(
+    comment: Comment,
+    topLevelId: number | null
+  ): React.ReactNode {
+    const canDelete =
+      (user?.id === comment.author.id || user?.id === postAuthorId) && isAuthenticated;
+    return (
+      <>
+        <div className="comment-header">
+          <Avatar
+            username={comment.author.username}
+            avatar={comment.author.avatar}
+            size={28}
+          />
+          <span className="comment-author">{comment.author.username}</span>
+          <span className="comment-time">{formatDateTime(comment.created_at)}</span>
+          <div className="comment-actions">
+            {isAuthenticated && (
+              <button
+                type="button"
+                className="comment-reply"
+                onClick={() => openReplyForm(comment)}
+              >
+                回复
+              </button>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                className="comment-delete"
+                onClick={() => handleDelete(comment, topLevelId)}
+                disabled={deletingId === comment.id}
+              >
+                {deletingId === comment.id ? '删除中…' : '删除'}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="comment-body">{comment.content}</div>
+      </>
+    );
+  }
+
   const hasMore = items.length < total;
-  const isPostOwner = user?.id === postAuthorId;
 
   return (
     <section className="comment-section">
@@ -171,30 +286,83 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
       )}
 
       <ul className="comment-list">
-        {items.map((comment) => {
-          const canDelete =
-            (user?.id === comment.author.id || isPostOwner) && isAuthenticated;
-          return (
-            <li key={comment.id} className="comment-item">
-              <div className="comment-header">
-                <Avatar username={comment.author.username} avatar={comment.author.avatar} size={28} />
-                <span className="comment-author">{comment.author.username}</span>
-                <span className="comment-time">{formatDateTime(comment.created_at)}</span>
-                {canDelete && (
-                  <button
-                    type="button"
-                    className="comment-delete"
-                    onClick={() => handleDelete(comment)}
-                    disabled={deletingId === comment.id}
-                  >
-                    {deletingId === comment.id ? '删除中…' : '删除'}
+        {items.map((top) => (
+          <li key={top.id} className="comment-item">
+            {renderComment(top, null)}
+
+            {replyingTo === top.id && (
+              <form
+                className="comment-reply-form"
+                onSubmit={(e) => handleReplySubmit(e, top.id, top.id)}
+                noValidate
+              >
+                <textarea
+                  className="comment-input"
+                  value={replyContent}
+                  onChange={(e) => setReplyContent(e.target.value)}
+                  maxLength={MAX_CONTENT}
+                  placeholder="写下你的回复…"
+                  rows={2}
+                  disabled={replySubmitting}
+                  autoFocus
+                />
+                <div className="comment-form-footer">
+                  <span className="comment-char-count">
+                    {replyContent.length} / {MAX_CONTENT}
+                  </span>
+                  <button type="button" onClick={closeReplyForm} disabled={replySubmitting}>
+                    取消
                   </button>
-                )}
-              </div>
-              <div className="comment-body">{comment.content}</div>
-            </li>
-          );
-        })}
+                  <button type="submit" className="primary" disabled={replySubmitting}>
+                    {replySubmitting ? '发送中…' : '发送回复'}
+                  </button>
+                </div>
+                {replyError && <p className="form-error" role="alert">{replyError}</p>}
+              </form>
+            )}
+
+            {top.replies && top.replies.length > 0 && (
+              <ul className="comment-reply-list">
+                {top.replies.map((r) => (
+                  <li key={r.id} className="comment-item comment-item-reply">
+                    {renderComment(r, top.id)}
+
+                    {replyingTo === r.id && (
+                      <form
+                        className="comment-reply-form"
+                        onSubmit={(e) => handleReplySubmit(e, r.id, top.id)}
+                        noValidate
+                      >
+                        <textarea
+                          className="comment-input"
+                          value={replyContent}
+                          onChange={(e) => setReplyContent(e.target.value)}
+                          maxLength={MAX_CONTENT}
+                          placeholder="写下你的回复…"
+                          rows={2}
+                          disabled={replySubmitting}
+                          autoFocus
+                        />
+                        <div className="comment-form-footer">
+                          <span className="comment-char-count">
+                            {replyContent.length} / {MAX_CONTENT}
+                          </span>
+                          <button type="button" onClick={closeReplyForm} disabled={replySubmitting}>
+                            取消
+                          </button>
+                          <button type="submit" className="primary" disabled={replySubmitting}>
+                            {replySubmitting ? '发送中…' : '发送回复'}
+                          </button>
+                        </div>
+                        {replyError && <p className="form-error" role="alert">{replyError}</p>}
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
       </ul>
 
       {hasMore && (

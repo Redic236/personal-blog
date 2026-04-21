@@ -24,11 +24,14 @@ export async function listComments(
 
 export async function createComment(
   postId: number,
-  content: string
+  content: string,
+  parentId?: number | null
 ): Promise<Comment> {
+  const payload: { content: string; parentId?: number } = { content };
+  if (parentId != null) payload.parentId = parentId;
   const { data } = await apiClient.post<ApiResponse<{ comment: Comment }>>(
     `/posts/${postId}/comments`,
-    { content }
+    payload
   );
   return unwrap(data).comment;
 }

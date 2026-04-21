@@ -67,9 +67,11 @@ export interface CommentAuthor {
 export interface Comment {
   id: number;
   post_id: number;
+  parent_id: number | null;
   content: string;
   created_at: string;
   author: CommentAuthor;
+  replies?: Comment[];
 }
 
 export interface CommentListResult {

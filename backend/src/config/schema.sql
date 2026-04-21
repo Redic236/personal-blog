@@ -89,3 +89,19 @@ SET @add_status_sql = IF(
 PREPARE add_status_stmt FROM @add_status_sql;
 EXECUTE add_status_stmt;
 DEALLOCATE PREPARE add_status_stmt;
+
+-- idempotent migration: add `parent_id` column to comments if missing
+SET @has_parent = (
+  SELECT COUNT(*) FROM information_schema.columns
+  WHERE table_schema = DATABASE()
+    AND table_name = 'comments'
+    AND column_name = 'parent_id'
+);
+SET @add_parent_sql = IF(
+  @has_parent = 0,
+  'ALTER TABLE comments ADD COLUMN parent_id INT NULL AFTER user_id, ADD INDEX idx_comments_parent (parent_id), ADD CONSTRAINT fk_comments_parent FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE',
+  'SELECT 1'
+);
+PREPARE add_parent_stmt FROM @add_parent_sql;
+EXECUTE add_parent_stmt;
+DEALLOCATE PREPARE add_parent_stmt;

@@ -46,7 +46,7 @@ async function listByPost(req, res, next) {
 async function createForPost(req, res, next) {
   try {
     const postId = parsePostId(req.params.id);
-    const { content } = req.body || {};
+    const { content, parentId } = req.body || {};
 
     if (typeof content !== 'string' || !content.trim()) {
       throw new HttpError(400, '评论内容不能为空');
@@ -60,9 +60,24 @@ async function createForPost(req, res, next) {
       throw new HttpError(404, '文章不存在');
     }
 
+    let resolvedParentId = null;
+    if (parentId !== undefined && parentId !== null) {
+      const parsed = Number.parseInt(parentId, 10);
+      if (!Number.isInteger(parsed) || parsed <= 0) {
+        throw new HttpError(400, 'parentId 无效');
+      }
+      const parent = await commentModel.findById(parsed);
+      if (!parent || parent.post_id !== postId) {
+        throw new HttpError(404, '要回复的评论不存在');
+      }
+      // Flatten: always attach to the top-level ancestor
+      resolvedParentId = parent.parent_id ?? parent.id;
+    }
+
     const comment = await commentModel.create({
       postId,
       userId: req.user.id,
+      parentId: resolvedParentId,
       content: content.trim(),
     });
     res.status(201).json({ success: true, data: { comment }, error: null });
