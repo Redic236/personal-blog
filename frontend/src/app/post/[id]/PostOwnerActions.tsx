@@ -6,6 +6,7 @@ import { deletePost } from '@/api/posts';
 import { extractApiError } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { useToast } from '@/components/Toast';
+import { useConfirm } from '@/components/ConfirmDialog';
 
 interface PostOwnerActionsProps {
   postId: number;
@@ -17,6 +18,7 @@ export function PostOwnerActions({ postId, postTitle, authorId }: PostOwnerActio
   const { user, hydrated } = useAuth();
   const router = useRouter();
   const toast = useToast();
+  const confirm = useConfirm();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,9 +26,12 @@ export function PostOwnerActions({ postId, postTitle, authorId }: PostOwnerActio
 
   async function handleDelete(): Promise<void> {
     if (deleting) return;
-    const confirmed = window.confirm(
-      `确认删除文章「${postTitle}」？此操作不可恢复。`
-    );
+    const confirmed = await confirm({
+      title: '删除文章',
+      message: `确认删除文章「${postTitle}」？此操作不可恢复。`,
+      confirmLabel: '删除',
+      danger: true,
+    });
     if (!confirmed) return;
 
     setDeleting(true);

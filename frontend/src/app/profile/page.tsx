@@ -13,6 +13,7 @@ import { ProtectedRoute } from '@/auth/ProtectedRoute';
 import { Avatar } from '@/components/Avatar';
 import { SkeletonPostList } from '@/components/Skeleton';
 import { useToast } from '@/components/Toast';
+import { useConfirm } from '@/components/ConfirmDialog';
 import type { Post } from '@/types/api';
 
 const TABS: { value: MineStatusFilter; label: string }[] = [
@@ -30,6 +31,7 @@ function formatDate(iso: string): string {
 function ProfileView() {
   const { user, token, login } = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
   const [tab, setTab] = useState<MineStatusFilter>('all');
   const [items, setItems] = useState<Post[]>([]);
   const [total, setTotal] = useState(0);
@@ -105,9 +107,12 @@ function ProfileView() {
   async function handleDelete(post: Post): Promise<void> {
     if (deletingId !== null) return;
     const kind = post.status === 'draft' ? '草稿' : '文章';
-    const confirmed = window.confirm(
-      `确认删除${kind}「${post.title}」？此操作不可恢复。`
-    );
+    const confirmed = await confirm({
+      title: `删除${kind}`,
+      message: `确认删除${kind}「${post.title}」？此操作不可恢复。`,
+      confirmLabel: '删除',
+      danger: true,
+    });
     if (!confirmed) return;
 
     setDeletingId(post.id);

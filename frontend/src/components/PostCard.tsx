@@ -30,7 +30,7 @@ export function PostCard({ post, onLikeChange, priority = false }: PostCardProps
           <Image
             className="post-card-cover"
             src={post.cover}
-            alt=""
+            alt={`文章封面：${post.title}`}
             width={280}
             height={200}
             loading={priority ? 'eager' : 'lazy'}

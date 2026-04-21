@@ -92,7 +92,7 @@ export default async function PostDetailPage({ params }: PageParams) {
           <Image
             className="post-detail-cover"
             src={post.cover}
-            alt=""
+            alt={`文章封面：${post.title}`}
             width={1200}
             height={630}
             priority

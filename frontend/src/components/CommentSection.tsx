@@ -10,6 +10,7 @@ import { Avatar } from './Avatar';
 import { Pagination } from './Pagination';
 import { Skeleton } from './Skeleton';
 import { useToast } from './Toast';
+import { useConfirm } from './ConfirmDialog';
 import type { Comment } from '@/types/api';
 
 const PAGE_SIZE = 10;
@@ -42,6 +43,7 @@ function formatDateTime(iso: string): string {
 export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
   const { isAuthenticated, user } = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
   const sectionRef = useRef<HTMLElement>(null);
 
   const [items, setItems] = useState<Comment[]>([]);
@@ -215,7 +217,12 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
     topLevelId: number | null
   ): Promise<void> {
     if (deletingId !== null) return;
-    const confirmed = window.confirm('确认删除这条评论？');
+    const confirmed = await confirm({
+      title: '删除评论',
+      message: '确认删除这条评论？',
+      confirmLabel: '删除',
+      danger: true,
+    });
     if (!confirmed) return;
 
     setDeletingId(comment.id);
@@ -238,7 +245,7 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
         );
       }
     } catch (err) {
-      setListError(extractApiError(err));
+      toast.show(extractApiError(err), { type: 'error' });
     } finally {
       setDeletingId(null);
     }

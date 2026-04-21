@@ -60,14 +60,17 @@ export function ToastProvider({ children }: ToastProviderProps) {
       {children}
       <div className="toast-host" role="status" aria-live="polite">
         {items.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={`toast toast-${t.type}`}
-            onClick={() => dismiss(t.id)}
-          >
-            {t.message}
-          </button>
+          <div key={t.id} className={`toast toast-${t.type}`}>
+            <span className="toast-message">{t.message}</span>
+            <button
+              type="button"
+              className="toast-close"
+              aria-label="关闭提示"
+              onClick={() => dismiss(t.id)}
+            >
+              ×
+            </button>
+          </div>
         ))}
       </div>
     </ToastContext.Provider>

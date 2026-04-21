@@ -10,6 +10,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { ProtectedRoute } from '@/auth/ProtectedRoute';
 import { MarkdownEditor } from '@/components/MarkdownEditor';
 import { useToast } from '@/components/Toast';
+import { useConfirm } from '@/components/ConfirmDialog';
 import type { PostStatus } from '@/types/api';
 
 const MAX_TITLE = 100;
@@ -52,6 +53,7 @@ function WriteForm() {
   const router = useRouter();
   const { user } = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
 
   const editIdRaw = searchParams.get('id');
   const editId = useMemo(() => {
@@ -147,9 +149,12 @@ function WriteForm() {
     }
 
     if (isEdit && currentStatus === 'published' && mode === 'draft') {
-      const ok = window.confirm(
-        '这会把已发布的文章改回草稿，读者将无法再访问。确认降级为草稿？'
-      );
+      const ok = await confirm({
+        title: '降级为草稿',
+        message: '这会把已发布的文章改回草稿，读者将无法再访问。确认降级为草稿？',
+        confirmLabel: '降级',
+        danger: true,
+      });
       if (!ok) return;
     }
 
