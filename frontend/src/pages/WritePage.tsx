@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { FormEvent, MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent, FormEvent, MouseEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { createPost, getPost, updatePost } from '../api/posts';
+import { uploadImage } from '../api/uploads';
 import { extractApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { MarkdownEditor } from '../components/MarkdownEditor';
@@ -66,6 +67,26 @@ export function WritePage() {
   const [saving, setSaving] = useState(false);
   const [savingMode, setSavingMode] = useState<SubmitMode | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const coverFileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
+
+  async function handleCoverFileChange(e: ChangeEvent<HTMLInputElement>): Promise<void> {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+
+    setUploadingCover(true);
+    setError(null);
+    try {
+      const result = await uploadImage(file);
+      setCover(result.url);
+    } catch (err) {
+      setError(extractApiError(err));
+    } finally {
+      setUploadingCover(false);
+    }
+  }
 
   useEffect(() => {
     if (!isEdit || editId === null) return;
@@ -216,20 +237,45 @@ export function WritePage() {
           </label>
         </div>
 
-        <label className="write-field">
-          <span>封面图 URL</span>
-          <input
-            type="url"
-            value={cover}
-            onChange={(e) => setCover(e.target.value)}
-            maxLength={MAX_COVER}
-            placeholder="https://example.com/cover.jpg"
-            disabled={saving}
-          />
+        <div className="write-field">
+          <span>封面图</span>
+          <div className="cover-upload-row">
+            <input
+              type="url"
+              value={cover}
+              onChange={(e) => setCover(e.target.value)}
+              maxLength={MAX_COVER}
+              placeholder="粘贴图片 URL 或点右侧上传"
+              disabled={saving || uploadingCover}
+            />
+            <input
+              ref={coverFileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={handleCoverFileChange}
+              hidden
+            />
+            <button
+              type="button"
+              onClick={() => coverFileInputRef.current?.click()}
+              disabled={saving || uploadingCover}
+            >
+              {uploadingCover ? '上传中…' : '上传'}
+            </button>
+            {cover && (
+              <button
+                type="button"
+                onClick={() => setCover('')}
+                disabled={saving || uploadingCover}
+              >
+                清除
+              </button>
+            )}
+          </div>
           {cover && (
             <img className="write-cover-preview" src={cover} alt="封面预览" />
           )}
-        </label>
+        </div>
 
         <div className="write-field">
           <span>正文</span>

@@ -529,6 +529,40 @@ h1 {
   border: 1px solid var(--border);
 }
 
+.cover-upload-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.cover-upload-row input[type="url"] {
+  flex: 1;
+  padding: 10px 12px;
+  font-size: 15px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+}
+.cover-upload-row input[type="url"]:focus {
+  border-color: var(--accent);
+}
+.cover-upload-row button {
+  padding: 10px 16px;
+  font-size: 14px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cover-upload-row button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.cover-upload-row button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .md-editor {
   display: grid;
   grid-template-columns: 1fr 1fr;

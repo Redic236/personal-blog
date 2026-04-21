@@ -12,3 +12,7 @@ dist/
 coverage/
 .vscode/
 .idea/
+
+# User uploads (keep directory, ignore contents)
+uploads/*
+!uploads/.gitkeep
