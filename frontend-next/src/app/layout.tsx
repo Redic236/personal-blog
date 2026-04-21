@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
 import { Providers } from './providers';
 import { AppHeader } from '@/components/AppHeader';
+import { getSiteUrl } from '@/lib/site';
 import './globals.css';
 
+const SITE_URL = getSiteUrl();
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: '个人博客',
     template: '%s · 个人博客',
@@ -13,6 +17,11 @@ export const metadata: Metadata = {
     types: {
       'application/rss+xml': '/rss.xml',
     },
+  },
+  openGraph: {
+    type: 'website',
+    siteName: '个人博客',
+    locale: 'zh_CN',
   },
 };
 

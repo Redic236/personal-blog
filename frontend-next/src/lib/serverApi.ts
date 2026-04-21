@@ -48,3 +48,16 @@ export async function serverGetArchiveGroups(): Promise<ArchiveGroup[]> {
   const res = await serverFetch<{ groups: ArchiveGroup[] }>('/api/posts/archive');
   return res.success && res.data ? res.data.groups : [];
 }
+
+export async function serverListAllPublished(pageSize = 200): Promise<Post[]> {
+  const all: Post[] = [];
+  let page = 1;
+  while (true) {
+    const result = await serverListPublishedPosts({ page, pageSize });
+    all.push(...result.items);
+    if (result.items.length < pageSize || all.length >= result.total) break;
+    page += 1;
+    if (page > 50) break; // safety cap — 10k posts max
+  }
+  return all;
+}
