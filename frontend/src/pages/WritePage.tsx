@@ -141,6 +141,14 @@ export function WritePage() {
       return;
     }
 
+    // Guard: publishing → draft is a demote (takes post offline)
+    if (isEdit && currentStatus === 'published' && mode === 'draft') {
+      const ok = window.confirm(
+        '这会把已发布的文章改回草稿，读者将无法再访问。确认降级为草稿？'
+      );
+      if (!ok) return;
+    }
+
     const status: PostStatus = mode === 'draft' ? 'draft' : 'published';
     const payload = {
       title: trimmedTitle,
