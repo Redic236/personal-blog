@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar } from './Avatar';
@@ -41,7 +42,9 @@ export function Layout() {
         </nav>
       </header>
       <main className="app-main">
-        <Outlet />
+        <Suspense fallback={<p className="home-empty">加载中…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );
