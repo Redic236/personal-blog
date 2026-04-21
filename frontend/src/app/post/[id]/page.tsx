@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
 import rehypeHighlight from 'rehype-highlight';
@@ -85,8 +86,16 @@ export default async function PostDetailPage({ params }: PageParams) {
       />
 
       {post.cover && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className="post-detail-cover" src={post.cover} alt="" />
+        <div className="post-detail-cover-wrap">
+          <Image
+            className="post-detail-cover"
+            src={post.cover}
+            alt=""
+            width={1200}
+            height={630}
+            priority
+          />
+        </div>
       )}
 
       <header className="post-detail-header">

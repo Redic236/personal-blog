@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 interface AvatarProps {
   username: string;
   avatar: string | null;
@@ -23,14 +25,16 @@ export function Avatar({ username, avatar, size = 32, className }: AvatarProps) 
   const classes = ['avatar', className].filter(Boolean).join(' ');
 
   if (avatar) {
-    // eslint-disable-next-line @next/next/no-img-element
     return (
-      <img
+      <Image
         className={classes}
         style={sizeStyle}
         src={avatar}
         alt={username}
+        width={size}
+        height={size}
         loading="lazy"
+        unoptimized={avatar.startsWith('data:')}
       />
     );
   }

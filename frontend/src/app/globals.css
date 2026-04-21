@@ -429,12 +429,18 @@ h1 {
   margin: 0 auto;
 }
 
+.post-detail-cover-wrap {
+  width: 100%;
+  margin-bottom: 20px;
+  border-radius: 10px;
+  overflow: hidden;
+  max-height: 360px;
+}
 .post-detail-cover {
   width: 100%;
-  max-height: 360px;
+  height: auto;
   object-fit: cover;
-  border-radius: 10px;
-  margin-bottom: 20px;
+  display: block;
 }
 
 .post-detail-header h1 {

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { LikeButton } from './LikeButton';
 import { Avatar } from './Avatar';
 import type { Post } from '@/types/api';
@@ -25,8 +26,14 @@ export function PostCard({ post, onLikeChange }: PostCardProps) {
     <article className="post-card">
       <Link className="post-card-link" href={`/post/${post.id}`}>
         {post.cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="post-card-cover" src={post.cover} alt="" loading="lazy" />
+          <Image
+            className="post-card-cover"
+            src={post.cover}
+            alt=""
+            width={280}
+            height={200}
+            loading="lazy"
+          />
         ) : (
           <div className="post-card-cover post-card-cover-placeholder" aria-hidden="true" />
         )}
