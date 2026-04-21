@@ -35,7 +35,7 @@ module.exports = {
     algorithm: 'HS256',
   },
   bcrypt: {
-    saltRounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 10,
+    saltRounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 12,
   },
   site: {
     title: process.env.SITE_TITLE || '个人博客',

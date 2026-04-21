@@ -1,5 +1,6 @@
 const userModel = require('../models/userModel');
 const HttpError = require('../utils/httpError');
+const { validateAvatarUrl } = require('../utils/validation');
 
 const MAX_AVATAR = 255;
 
@@ -20,16 +21,15 @@ async function updateMe(req, res, next) {
 
     if ('avatar' in body) {
       const avatar = body.avatar;
-      if (avatar !== null) {
-        if (typeof avatar !== 'string' || !avatar.trim()) {
-          throw new HttpError(400, '头像 URL 格式不正确');
-        }
-        if (avatar.length > MAX_AVATAR) {
+      if (avatar === null) {
+        fields.avatar = null;
+      } else {
+        if (typeof avatar !== 'string' || avatar.length > MAX_AVATAR) {
           throw new HttpError(400, `头像 URL 长度不能超过 ${MAX_AVATAR}`);
         }
+        const err = validateAvatarUrl(avatar);
+        if (err) throw new HttpError(400, err);
         fields.avatar = avatar.trim();
-      } else {
-        fields.avatar = null;
       }
     }
 

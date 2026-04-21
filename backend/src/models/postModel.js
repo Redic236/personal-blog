@@ -124,8 +124,9 @@ async function list({
     filterParams.push(category);
   }
   if (keyword) {
-    filters.push('(a.title LIKE ? OR a.content LIKE ?)');
-    const like = `%${keyword}%`;
+    filters.push("(a.title LIKE ? ESCAPE '\\\\' OR a.content LIKE ? ESCAPE '\\\\')");
+    const escaped = keyword.replace(/[\\%_]/g, '\\$&');
+    const like = `%${escaped}%`;
     filterParams.push(like, like);
   }
   if (yearMonth) {

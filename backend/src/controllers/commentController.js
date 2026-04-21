@@ -1,18 +1,9 @@
 const commentModel = require('../models/commentModel');
 const postModel = require('../models/postModel');
 const HttpError = require('../utils/httpError');
+const { parsePagination } = require('../utils/pagination');
 
 const MAX_CONTENT = 1000;
-const MAX_PAGE_SIZE = 100;
-
-function parsePagination(query) {
-  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
-  const pageSize = Math.min(
-    MAX_PAGE_SIZE,
-    Math.max(1, Number.parseInt(query.pageSize, 10) || 20)
-  );
-  return { page, pageSize };
-}
 
 function parsePostId(param) {
   const n = Number.parseInt(param, 10);
@@ -25,7 +16,7 @@ function parsePostId(param) {
 async function listByPost(req, res, next) {
   try {
     const postId = parsePostId(req.params.id);
-    const { page, pageSize } = parsePagination(req.query);
+    const { page, pageSize } = parsePagination(req.query, { defaultPageSize: 20 });
 
     const post = await postModel.findById(postId);
     if (!post || post.status !== 'published') {

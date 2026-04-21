@@ -2,6 +2,7 @@ const postModel = require('../models/postModel');
 const likeModel = require('../models/likeModel');
 const HttpError = require('../utils/httpError');
 const { postViewDedup } = require('../utils/viewDedup');
+const { parsePagination } = require('../utils/pagination');
 
 const MAX_TITLE = 100;
 const MAX_CONTENT = 50000;
@@ -9,7 +10,7 @@ const MAX_COVER = 255;
 const MAX_CATEGORY = 50;
 const MAX_TAGS = 10;
 const MAX_TAG_LEN = 30;
-const MAX_PAGE_SIZE = 100;
+const MAX_KEYWORD = 50;
 const VALID_STATUS = new Set(['draft', 'published']);
 const VALID_MINE_STATUS = new Set(['draft', 'published', 'all']);
 const YEAR_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -50,15 +51,6 @@ function validateTags(value) {
     if (tag.length > MAX_TAG_LEN) return { ok: false, error: `单个标签长度不能超过 ${MAX_TAG_LEN}` };
   }
   return { ok: true, value };
-}
-
-function parsePagination(query) {
-  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
-  const pageSize = Math.min(
-    MAX_PAGE_SIZE,
-    Math.max(1, Number.parseInt(query.pageSize, 10) || 10)
-  );
-  return { page, pageSize };
 }
 
 async function create(req, res, next) {
@@ -104,6 +96,9 @@ async function list(req, res, next) {
     const keyword = typeof req.query.keyword === 'string' && req.query.keyword.trim()
       ? req.query.keyword.trim()
       : null;
+    if (keyword && keyword.length > MAX_KEYWORD) {
+      throw new HttpError(400, `关键字长度不能超过 ${MAX_KEYWORD}`);
+    }
     let yearMonth = null;
     if (typeof req.query.yearMonth === 'string' && req.query.yearMonth.trim()) {
       const ym = req.query.yearMonth.trim();
