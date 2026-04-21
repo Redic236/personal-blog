@@ -1,12 +1,12 @@
 :root {
-  --bg: #fef7e7;
+  --bg: #f4f0e3;
   --surface: #ffffff;
-  --surface-muted: #fdf2de;
+  --surface-muted: #ece8d9;
   --text-h: #16213e;
   --text: #4a4a6a;
   --text-soft: #8a8aa0;
-  --border: #e8dcca;
-  --border-soft: #f0e6d4;
+  --border: #dfd8c7;
+  --border-soft: #e8e2d0;
   --accent: #db2777;
   --accent-hover: #be185d;
   --accent-soft: rgba(219, 39, 119, 0.1);
