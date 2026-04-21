@@ -11,6 +11,7 @@ import { extractApiError } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { ProtectedRoute } from '@/auth/ProtectedRoute';
 import { Avatar } from '@/components/Avatar';
+import { SkeletonPostList } from '@/components/Skeleton';
 import type { Post } from '@/types/api';
 
 const TABS: { value: MineStatusFilter; label: string }[] = [
@@ -182,7 +183,7 @@ function ProfileView() {
       </div>
 
       {error && <p className="form-error" role="alert">{error}</p>}
-      {loading && items.length === 0 && <p className="home-empty">加载中…</p>}
+      {loading && items.length === 0 && <SkeletonPostList count={3} />}
       {!loading && !error && items.length === 0 && (
         <p className="home-empty">还没有文章</p>
       )}

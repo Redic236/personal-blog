@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { getArchiveGroups, listPosts } from '@/api/posts';
 import { extractApiError } from '@/api/client';
 import { PostCard } from '@/components/PostCard';
+import { Skeleton, SkeletonPostList } from '@/components/Skeleton';
 import type { ArchiveGroup, Post } from '@/types/api';
 
 const MONTH_NAMES = [
@@ -95,7 +96,13 @@ export default function ArchivePage() {
       <h1>文章归档</h1>
 
       {groupsError && <p className="form-error" role="alert">{groupsError}</p>}
-      {loadingGroups && <p className="home-empty">加载中…</p>}
+      {loadingGroups && (
+        <div className="archive-month-grid">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} height={56} radius={10} />
+          ))}
+        </div>
+      )}
 
       {!loadingGroups && !groupsError && groups.length === 0 && (
         <p className="home-empty">还没有已发布的文章</p>
@@ -137,7 +144,7 @@ export default function ArchivePage() {
           </div>
 
           {monthError && <p className="form-error" role="alert">{monthError}</p>}
-          {loadingMonth && <p className="home-empty">加载中…</p>}
+          {loadingMonth && <SkeletonPostList count={3} />}
           {!loadingMonth && !monthError && monthPosts.length === 0 && (
             <p className="home-empty">该月没有文章</p>
           )}

@@ -8,6 +8,7 @@ import { extractApiError } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { Avatar } from './Avatar';
 import { Pagination } from './Pagination';
+import { Skeleton } from './Skeleton';
 import type { Comment } from '@/types/api';
 
 const PAGE_SIZE = 10;
@@ -328,6 +329,22 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
       )}
 
       {listError && <p className="form-error" role="alert">{listError}</p>}
+
+      {loading && items.length === 0 && !listError && (
+        <ul className="comment-list" aria-hidden="true">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <li key={i} className="comment-item">
+              <div className="comment-header" style={{ gap: 10 }}>
+                <Skeleton width={28} height={28} radius="50%" />
+                <Skeleton width={80} height={14} />
+                <Skeleton width={110} height={12} />
+              </div>
+              <Skeleton height={15} width="90%" style={{ marginTop: 8 }} />
+              <Skeleton height={15} width="60%" style={{ marginTop: 6 }} />
+            </li>
+          ))}
+        </ul>
+      )}
 
       {items.length === 0 && !loading && !listError && (
         <p className="home-empty">还没有评论，来抢个沙发</p>
