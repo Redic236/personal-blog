@@ -6,6 +6,7 @@ import { extractApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { LikeButton } from '../components/LikeButton';
 import { CommentSection } from '../components/CommentSection';
+import { Avatar } from '../components/Avatar';
 import type { Post } from '../types/api';
 
 function formatDateTime(iso: string): string {
@@ -104,6 +105,7 @@ export function PostDetailPage() {
         <h1>{post.title}</h1>
         <div className="post-detail-meta">
           {post.category && <span className="post-card-category">{post.category}</span>}
+          <Avatar username={post.author.username} avatar={post.author.avatar} size={24} />
           <span>{post.author.username}</span>
           <span>·</span>
           <span>{formatDateTime(post.created_at)}</span>

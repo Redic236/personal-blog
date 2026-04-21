@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { deletePost, listMinePosts } from '../api/posts';
 import type { MineStatusFilter } from '../api/posts';
+import { updateMe } from '../api/users';
+import { uploadImage } from '../api/uploads';
 import { extractApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import { Avatar } from '../components/Avatar';
 import type { Post } from '../types/api';
 
 const TABS: { value: MineStatusFilter; label: string }[] = [
@@ -19,13 +23,53 @@ function formatDate(iso: string): string {
 }
 
 export function ProfilePage() {
-  const { user } = useAuth();
+  const { user, token, login } = useAuth();
   const [tab, setTab] = useState<MineStatusFilter>('all');
   const [items, setItems] = useState<Post[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  const avatarFileRef = useRef<HTMLInputElement>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+
+  async function persistAvatar(nextUrl: string | null): Promise<void> {
+    if (!token) return;
+    const updated = await updateMe({ avatar: nextUrl });
+    login(token, updated);
+  }
+
+  async function handleAvatarFileChange(e: ChangeEvent<HTMLInputElement>): Promise<void> {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+
+    setUploadingAvatar(true);
+    setAvatarError(null);
+    try {
+      const result = await uploadImage(file);
+      await persistAvatar(result.url);
+    } catch (err) {
+      setAvatarError(extractApiError(err));
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
+
+  async function handleAvatarClear(): Promise<void> {
+    if (uploadingAvatar) return;
+    setUploadingAvatar(true);
+    setAvatarError(null);
+    try {
+      await persistAvatar(null);
+    } catch (err) {
+      setAvatarError(extractApiError(err));
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -76,11 +120,42 @@ export function ProfilePage() {
       <h1>个人中心</h1>
 
       {user && (
-        <ul className="profile-info">
-          <li>用户名: {user.username}</li>
-          <li>邮箱: {user.email}</li>
-          <li>注册时间: {formatDate(user.created_at)}</li>
-        </ul>
+        <div className="profile-info-card">
+          <Avatar username={user.username} avatar={user.avatar} size={72} />
+          <div className="profile-info-fields">
+            <div className="profile-info-name">{user.username}</div>
+            <div className="profile-info-meta">{user.email}</div>
+            <div className="profile-info-meta">注册于 {formatDate(user.created_at)}</div>
+            <div className="profile-avatar-actions">
+              <input
+                ref={avatarFileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handleAvatarFileChange}
+                hidden
+              />
+              <button
+                type="button"
+                onClick={() => avatarFileRef.current?.click()}
+                disabled={uploadingAvatar}
+              >
+                {uploadingAvatar ? '处理中…' : '上传头像'}
+              </button>
+              {user.avatar && (
+                <button
+                  type="button"
+                  onClick={handleAvatarClear}
+                  disabled={uploadingAvatar}
+                >
+                  移除
+                </button>
+              )}
+            </div>
+            {avatarError && (
+              <p className="form-error" role="alert">{avatarError}</p>
+            )}
+          </div>
+        </div>
       )}
 
       <h2 className="profile-section-title">我的文章</h2>

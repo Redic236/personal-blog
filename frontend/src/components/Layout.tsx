@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { Avatar } from './Avatar';
 
 export function Layout() {
   const { isAuthenticated, user, logout } = useAuth();
@@ -30,7 +31,8 @@ export function Layout() {
           {!isAuthenticated && <NavLink to="/register">注册</NavLink>}
           {isAuthenticated && user && (
             <span className="user-label">
-              你好, {user.username}
+              <Avatar username={user.username} avatar={user.avatar} size={28} />
+              <span>{user.username}</span>
               <button type="button" onClick={handleLogout}>
                 登出
               </button>

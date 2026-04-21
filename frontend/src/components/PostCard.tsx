@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { LikeButton } from './LikeButton';
+import { Avatar } from './Avatar';
 import type { Post } from '../types/api';
 
 interface PostCardProps {
@@ -26,6 +27,7 @@ export function PostCard({ post, onLikeChange }: PostCardProps) {
           <h2 className="post-card-title">{post.title}</h2>
           <div className="post-card-meta">
             {post.category && <span className="post-card-category">{post.category}</span>}
+            <Avatar username={post.author.username} avatar={post.author.avatar} size={20} />
             <span>{post.author.username}</span>
             <span>·</span>
             <span>{formatDate(post.created_at)}</span>

@@ -34,4 +34,20 @@ async function create({ username, email, passwordHash }) {
   return findPublicById(result.insertId);
 }
 
-module.exports = { findByUsername, findByEmail, findPublicById, create };
+const UPDATABLE_FIELDS = ['avatar'];
+
+async function update(id, fields) {
+  const sets = [];
+  const params = [];
+  for (const key of UPDATABLE_FIELDS) {
+    if (!(key in fields)) continue;
+    sets.push(`${key} = ?`);
+    params.push(fields[key]);
+  }
+  if (sets.length === 0) return findPublicById(id);
+  params.push(id);
+  await pool.query(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`, params);
+  return findPublicById(id);
+}
+
+module.exports = { findByUsername, findByEmail, findPublicById, create, update };

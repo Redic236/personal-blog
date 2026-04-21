@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { createComment, deleteComment, listComments } from '../api/comments';
 import { extractApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import { Avatar } from './Avatar';
 import type { Comment } from '../types/api';
 
 const PAGE_SIZE = 20;
@@ -176,6 +177,7 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
           return (
             <li key={comment.id} className="comment-item">
               <div className="comment-header">
+                <Avatar username={comment.author.username} avatar={comment.author.avatar} size={28} />
                 <span className="comment-author">{comment.author.username}</span>
                 <span className="comment-time">{formatDateTime(comment.created_at)}</span>
                 {canDelete && (
