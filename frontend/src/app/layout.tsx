@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Providers } from './providers';
 import { AppHeader } from '@/components/AppHeader';
 import { getSiteUrl } from '@/lib/site';
+import 'highlight.js/styles/github.css';
 import './globals.css';
 
 const SITE_URL = getSiteUrl();

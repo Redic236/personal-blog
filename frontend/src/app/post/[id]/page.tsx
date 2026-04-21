@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
+import rehypeHighlight from 'rehype-highlight';
 
 import { serverGetPost } from '@/lib/serverApi';
 import { Avatar } from '@/components/Avatar';
@@ -123,7 +124,7 @@ export default async function PostDetailPage({ params }: PageParams) {
       </header>
 
       <div className="post-content">
-        <ReactMarkdown>{post.content}</ReactMarkdown>
+        <ReactMarkdown rehypePlugins={[rehypeHighlight]}>{post.content}</ReactMarkdown>
       </div>
 
       <PostViewRecorder postId={post.id} />
