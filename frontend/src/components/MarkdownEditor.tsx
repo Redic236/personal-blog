@@ -1,8 +1,10 @@
+'use client';
+
 import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { uploadImage } from '../api/uploads';
-import { extractApiError } from '../api/client';
+import { uploadImage } from '@/api/uploads';
+import { extractApiError } from '@/api/client';
 
 interface MarkdownEditorProps {
   value: string;

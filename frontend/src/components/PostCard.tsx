@@ -1,7 +1,9 @@
-import { Link } from 'react-router-dom';
+'use client';
+
+import Link from 'next/link';
 import { LikeButton } from './LikeButton';
 import { Avatar } from './Avatar';
-import type { Post } from '../types/api';
+import type { Post } from '@/types/api';
 
 interface PostCardProps {
   post: Post;
@@ -17,8 +19,9 @@ function formatDate(iso: string): string {
 export function PostCard({ post, onLikeChange }: PostCardProps) {
   return (
     <article className="post-card">
-      <Link className="post-card-link" to={`/post/${post.id}`}>
+      <Link className="post-card-link" href={`/post/${post.id}`}>
         {post.cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
           <img className="post-card-cover" src={post.cover} alt="" loading="lazy" />
         ) : (
           <div className="post-card-cover post-card-cover-placeholder" aria-hidden="true" />

@@ -1,5 +1,5 @@
 import { apiClient, unwrap } from './client';
-import type { ApiResponse, Comment, CommentListResult } from '@/types/api';
+import type { ApiResponse, Comment, CommentListResult } from '../types/api';
 
 export interface ListCommentsParams {
   postId: number;

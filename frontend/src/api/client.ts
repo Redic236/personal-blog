@@ -1,5 +1,7 @@
+'use client';
+
 import axios, { AxiosError } from 'axios';
-import type { ApiResponse } from '../types/api';
+import type { ApiResponse } from '@/types/api';
 
 export const TOKEN_STORAGE_KEY = 'blog:token';
 
@@ -9,9 +11,11 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (typeof window !== 'undefined') {
+    const token = window.localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
   return config;
 });

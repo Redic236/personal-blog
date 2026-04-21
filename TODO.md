@@ -7,7 +7,7 @@
 ## 待开发功能
 
 - ~~**用户头像上传**~~ —— 已完成（2026-04-20）
-- [ ] **SEO 阶段 3** —— SPA 天然 SEO 弱。根治需迁移 Next.js（SSR / SSG）或接 prerender 服务。算一次架构重构，动工前评估成本。
+- ~~**SEO 阶段 3**~~ —— 已完成（2026-04-20，迁移到 Next.js 16，SSR 文章详情 + sitemap + robots + JSON-LD + per-page metadata）
 - [ ] **云对象存储** —— 当前图片存 `backend/uploads/`，部署时要挂卷；替换为 OSS / S3 / Cloudinary，保持 `/api/uploads/image` 契约不变。
 - ~~**评论嵌套回复**~~ —— 已完成（2026-04-20，2 级扁平化回复 + @mention）
 
@@ -44,6 +44,11 @@
 - [x] 2026-04-20 RSS ETag + Last-Modified（读者轮询 304 不取全文）
 - [x] 2026-04-20 孤儿上传文件扫描脚本（dry-run 默认）
 - [x] 2026-04-20 评论区从"加载更多"换成真分页
+- [x] 2026-04-20 SEO 阶段 3：前端迁移到 Next.js 16（6 阶段）
+  - P1 scaffold；P2 types + API 层；P3 公共页（SSR 文章详情）；
+  - P4 客户端页；P5 sitemap/robots/metadata；P6 frontend 替换
+  - 旧 Vite 版归档到 `frontend-vite-backup/`
+- [x] 2026-04-20 为 Redic123 重置密码
 
 ---
 

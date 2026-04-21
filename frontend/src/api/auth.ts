@@ -1,5 +1,5 @@
 import { apiClient, unwrap } from './client';
-import type { ApiResponse, LoginResult, User } from '../types/api';
+import type { ApiResponse, LoginResult, User } from '@/types/api';
 
 export interface LoginPayload {
   username: string;

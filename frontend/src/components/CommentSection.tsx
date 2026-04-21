@@ -1,12 +1,14 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { createComment, deleteComment, listComments } from '../api/comments';
-import { extractApiError } from '../api/client';
-import { useAuth } from '../auth/AuthContext';
+import Link from 'next/link';
+import { createComment, deleteComment, listComments } from '@/api/comments';
+import { extractApiError } from '@/api/client';
+import { useAuth } from '@/auth/AuthContext';
 import { Avatar } from './Avatar';
 import { Pagination } from './Pagination';
-import type { Comment } from '../types/api';
+import type { Comment } from '@/types/api';
 
 const PAGE_SIZE = 10;
 const MAX_CONTENT = 1000;
@@ -140,11 +142,9 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
       const comment = await createComment(postId, trimmed);
       setContent('');
       if (page === 1) {
-        // prepend, keep page size by dropping tail
         setItems((prev) => [{ ...comment, replies: [] }, ...prev].slice(0, PAGE_SIZE));
         setTotal((prev) => prev + 1);
       } else {
-        // jump back to page 1 so the author sees their new comment
         setPage(1);
       }
     } catch (err) {
@@ -217,11 +217,9 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
     try {
       await deleteComment(comment.id);
       if (topLevelId === null) {
-        // top-level: drop from list; total reflects top-level count
         setItems((prev) => prev.filter((c) => c.id !== comment.id));
         setTotal((prev) => Math.max(0, prev - 1));
       } else {
-        // reply: only remove from its parent
         setItems((prev) =>
           prev.map((top) =>
             top.id === topLevelId
@@ -325,7 +323,7 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
         </form>
       ) : (
         <p className="comment-signin-hint">
-          <Link to="/login">登录</Link> 后参与评论
+          <Link href="/login">登录</Link> 后参与评论
         </p>
       )}
 

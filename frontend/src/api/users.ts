@@ -1,5 +1,5 @@
 import { apiClient, unwrap } from './client';
-import type { ApiResponse, User } from '../types/api';
+import type { ApiResponse, User } from '@/types/api';
 
 export async function getMe(): Promise<User> {
   const { data } = await apiClient.get<ApiResponse<{ user: User }>>('/users/me');

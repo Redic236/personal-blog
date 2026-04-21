@@ -1,8 +1,10 @@
+'use client';
+
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { togglePostLike } from '../api/posts';
-import { extractApiError } from '../api/client';
-import { useAuth } from '../auth/AuthContext';
+import { usePathname, useRouter } from 'next/navigation';
+import { togglePostLike } from '@/api/posts';
+import { extractApiError } from '@/api/client';
+import { useAuth } from '@/auth/AuthContext';
 
 interface LikeButtonProps {
   postId: number;
@@ -20,8 +22,8 @@ export function LikeButton({
   compact = false,
 }: LikeButtonProps) {
   const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const router = useRouter();
+  const pathname = usePathname();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,7 +33,8 @@ export function LikeButton({
     if (pending) return;
 
     if (!isAuthenticated) {
-      navigate('/login', { state: { from: location.pathname } });
+      const from = encodeURIComponent(pathname ?? '/');
+      router.push(`/login?from=${from}`);
       return;
     }
 

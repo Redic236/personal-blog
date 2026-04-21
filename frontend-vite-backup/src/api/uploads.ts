@@ -1,5 +1,5 @@
 import { apiClient, unwrap } from './client';
-import type { ApiResponse } from '@/types/api';
+import type { ApiResponse } from '../types/api';
 
 export interface UploadImageResult {
   url: string;

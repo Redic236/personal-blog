@@ -23,6 +23,7 @@ export function Avatar({ username, avatar, size = 32, className }: AvatarProps) 
   const classes = ['avatar', className].filter(Boolean).join(' ');
 
   if (avatar) {
+    // eslint-disable-next-line @next/next/no-img-element
     return (
       <img
         className={classes}

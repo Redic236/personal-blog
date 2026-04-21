@@ -6,7 +6,7 @@ import type {
   Post,
   PostListResult,
   PostStatus,
-} from '@/types/api';
+} from '../types/api';
 
 export interface ListPostsParams {
   page: number;

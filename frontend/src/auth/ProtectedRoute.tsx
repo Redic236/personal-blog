@@ -1,17 +1,29 @@
-import { Navigate, useLocation } from 'react-router-dom';
-import type { ReactElement } from 'react';
+'use client';
+
+import { useEffect } from 'react';
+import type { ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from './AuthContext';
 
 interface ProtectedRouteProps {
-  children: ReactElement;
+  children: ReactNode;
 }
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const { isAuthenticated } = useAuth();
-  const location = useLocation();
+  const { isAuthenticated, hydrated } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!isAuthenticated) {
+      const next = encodeURIComponent(pathname ?? '/');
+      router.replace(`/login?from=${next}`);
+    }
+  }, [hydrated, isAuthenticated, pathname, router]);
+
+  if (!hydrated || !isAuthenticated) {
+    return <p className="home-empty">加载中…</p>;
   }
-  return children;
+  return <>{children}</>;
 }
