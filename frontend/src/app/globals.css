@@ -380,18 +380,23 @@ h1 {
   font-size: 14px;
 }
 
-.pagination button {
+.pagination button,
+.pagination .pagination-link {
+  display: inline-block;
   padding: 6px 14px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
   border-radius: 6px;
   cursor: pointer;
+  text-decoration: none;
   transition: border-color 0.15s ease, color 0.15s ease;
 }
-.pagination button:hover:not(:disabled) {
+.pagination button:hover:not(:disabled),
+.pagination .pagination-link:hover {
   border-color: var(--accent);
   color: var(--accent);
+  text-decoration: none;
 }
 .pagination button:disabled {
   opacity: 0.5;

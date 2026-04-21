@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { LikeButton } from './LikeButton';
 import { Avatar } from './Avatar';
@@ -17,6 +18,9 @@ function formatDate(iso: string): string {
 }
 
 export function PostCard({ post, onLikeChange }: PostCardProps) {
+  const [liked, setLiked] = useState(post.likedByMe);
+  const [count, setCount] = useState(post.likesCount);
+
   return (
     <article className="post-card">
       <Link className="post-card-link" href={`/post/${post.id}`}>
@@ -42,10 +46,14 @@ export function PostCard({ post, onLikeChange }: PostCardProps) {
       <div className="post-card-actions">
         <LikeButton
           postId={post.id}
-          liked={post.likedByMe}
-          count={post.likesCount}
+          liked={liked}
+          count={count}
           compact
-          onChange={(liked, count) => onLikeChange?.(post.id, liked, count)}
+          onChange={(nextLiked, nextCount) => {
+            setLiked(nextLiked);
+            setCount(nextCount);
+            onLikeChange?.(post.id, nextLiked, nextCount);
+          }}
         />
       </div>
     </article>

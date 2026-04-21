@@ -1,129 +1,59 @@
-'use client';
-
-import { useEffect, useMemo, useState } from 'react';
-import { listPosts } from '@/api/posts';
-import { extractApiError } from '@/api/client';
-import { useDebounce } from '@/hooks/useDebounce';
+import { serverListPublishedPosts } from '@/lib/serverApi';
 import { PostCard } from '@/components/PostCard';
-import { Pagination } from '@/components/Pagination';
-import type { Post } from '@/types/api';
+import { UrlPagination } from '@/components/UrlPagination';
+import { HomeToolbar } from './HomeToolbar';
 
 const PAGE_SIZE = 10;
-const ALL_CATEGORIES = '__all__';
 
-export default function HomePage() {
-  const [items, setItems] = useState<Post[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [category, setCategory] = useState<string>(ALL_CATEGORIES);
-  const [searchInput, setSearchInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [knownCategories, setKnownCategories] = useState<string[]>([]);
+interface HomePageProps {
+  searchParams: Promise<{
+    page?: string;
+    category?: string;
+    keyword?: string;
+  }>;
+}
 
-  const debouncedKeyword = useDebounce(searchInput.trim(), 300);
+export default async function HomePage({ searchParams }: HomePageProps) {
+  const sp = await searchParams;
 
-  useEffect(() => {
-    setPage(1);
-  }, [category, debouncedKeyword]);
+  const page = Math.max(1, Number.parseInt(sp.page ?? '1', 10) || 1);
+  const category = sp.category?.trim() || undefined;
+  const keyword = sp.keyword?.trim() || undefined;
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
+  const { items, total } = await serverListPublishedPosts({
+    page,
+    pageSize: PAGE_SIZE,
+    category,
+    keyword,
+  });
 
-    listPosts({
-      page,
-      pageSize: PAGE_SIZE,
-      category: category === ALL_CATEGORIES ? null : category,
-      keyword: debouncedKeyword || null,
-    })
-      .then((result) => {
-        if (cancelled) return;
-        setItems(result.items);
-        setTotal(result.total);
-        setKnownCategories((prev) => {
-          const merged = new Set(prev);
-          for (const p of result.items) {
-            if (p.category) merged.add(p.category);
-          }
-          return Array.from(merged).sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
-        });
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setError(extractApiError(err));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [page, category, debouncedKeyword]);
-
-  const categoryTabs = useMemo(() => {
-    const set = new Set(knownCategories);
-    if (category !== ALL_CATEGORIES) set.add(category);
-    return [ALL_CATEGORIES, ...Array.from(set)];
-  }, [knownCategories, category]);
+  const derivedCategories = Array.from(
+    new Set(items.map((p) => p.category).filter((c): c is string => Boolean(c)))
+  ).sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
 
   return (
     <section>
-      <div className="home-toolbar">
-        <input
-          type="search"
-          className="home-search"
-          placeholder="搜索标题或内容"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-        />
-      </div>
+      <HomeToolbar
+        categories={derivedCategories}
+        currentCategory={category ?? null}
+        initialKeyword={keyword ?? ''}
+      />
 
-      <div className="category-tabs" role="tablist">
-        {categoryTabs.map((tab) => {
-          const active = tab === category;
-          return (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              className={active ? 'category-tab active' : 'category-tab'}
-              onClick={() => setCategory(tab)}
-            >
-              {tab === ALL_CATEGORIES ? '全部' : tab}
-            </button>
-          );
-        })}
-      </div>
-
-      {error && <p className="form-error" role="alert">{error}</p>}
-
-      {loading && items.length === 0 && <p className="home-empty">加载中…</p>}
-
-      {!loading && !error && items.length === 0 && (
-        <p className="home-empty">暂无文章</p>
+      {items.length === 0 && (
+        <p className="home-empty">
+          {keyword || category ? '没有匹配的文章' : '暂无文章'}
+        </p>
       )}
 
       <ul className="post-list">
         {items.map((post) => (
           <li key={post.id}>
-            <PostCard
-              post={post}
-              onLikeChange={(postId, liked, likesCount) => {
-                setItems((prev) =>
-                  prev.map((p) => (p.id === postId ? { ...p, likedByMe: liked, likesCount } : p))
-                );
-              }}
-            />
+            <PostCard post={post} />
           </li>
         ))}
       </ul>
 
-      {total > 0 && (
-        <Pagination page={page} pageSize={PAGE_SIZE} total={total} onChange={setPage} />
-      )}
+      {total > 0 && <UrlPagination page={page} pageSize={PAGE_SIZE} total={total} />}
     </section>
   );
 }
