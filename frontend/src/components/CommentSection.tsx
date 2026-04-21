@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { createComment, deleteComment, listComments } from '../api/comments';
 import { extractApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar } from './Avatar';
+import { Pagination } from './Pagination';
 import type { Comment } from '../types/api';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 const MAX_CONTENT = 1000;
 const LONG_CONTENT_CHARS = 300;
 const LONG_CONTENT_LINES = 3;
@@ -36,6 +37,7 @@ function formatDateTime(iso: string): string {
 
 export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
   const { isAuthenticated, user } = useAuth();
+  const sectionRef = useRef<HTMLElement>(null);
 
   const [items, setItems] = useState<Comment[]>([]);
   const [total, setTotal] = useState(0);
@@ -85,14 +87,15 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
   }
 
   useEffect(() => {
+    setPage(1);
+  }, [postId]);
+
+  useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setListError(null);
-    setItems([]);
-    setTotal(0);
-    setPage(1);
 
-    listComments({ postId, page: 1, pageSize: PAGE_SIZE })
+    listComments({ postId, page, pageSize: PAGE_SIZE })
       .then((result) => {
         if (cancelled) return;
         setItems(result.items);
@@ -108,22 +111,12 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
     return () => {
       cancelled = true;
     };
-  }, [postId]);
+  }, [postId, page]);
 
-  async function handleLoadMore(): Promise<void> {
-    if (loading) return;
-    const next = page + 1;
-    setLoading(true);
-    setListError(null);
-    try {
-      const result = await listComments({ postId, page: next, pageSize: PAGE_SIZE });
-      setItems((prev) => [...prev, ...result.items]);
-      setTotal(result.total);
-      setPage(next);
-    } catch (err) {
-      setListError(extractApiError(err));
-    } finally {
-      setLoading(false);
+  function handlePageChange(next: number): void {
+    setPage(next);
+    if (sectionRef.current) {
+      sectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 
@@ -145,9 +138,15 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
     setSubmitError(null);
     try {
       const comment = await createComment(postId, trimmed);
-      setItems((prev) => [{ ...comment, replies: [] }, ...prev]);
-      setTotal((prev) => prev + 1);
       setContent('');
+      if (page === 1) {
+        // prepend, keep page size by dropping tail
+        setItems((prev) => [{ ...comment, replies: [] }, ...prev].slice(0, PAGE_SIZE));
+        setTotal((prev) => prev + 1);
+      } else {
+        // jump back to page 1 so the author sees their new comment
+        setPage(1);
+      }
     } catch (err) {
       setSubmitError(extractApiError(err));
     } finally {
@@ -299,10 +298,8 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
     );
   }
 
-  const hasMore = items.length < total;
-
   return (
-    <section className="comment-section">
+    <section className="comment-section" ref={sectionRef}>
       <h2 className="comment-section-title">评论 ({total})</h2>
 
       {isAuthenticated ? (
@@ -434,12 +431,13 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
         ))}
       </ul>
 
-      {hasMore && (
-        <div className="comment-load-more">
-          <button type="button" onClick={handleLoadMore} disabled={loading}>
-            {loading ? '加载中…' : '加载更多'}
-          </button>
-        </div>
+      {total > PAGE_SIZE && (
+        <Pagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          total={total}
+          onChange={handlePageChange}
+        />
       )}
     </section>
   );
