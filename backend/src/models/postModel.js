@@ -10,20 +10,42 @@ function makeExcerpt(content) {
   return content.slice(0, EXCERPT_LEN) + '…';
 }
 
-function selectWithAuthorAndLikes() {
-  return `
-    SELECT
-      a.id, a.title, a.content, a.cover, a.category, a.tags,
-      a.views, a.status, a.created_at, a.updated_at,
-      a.author_id, u.username AS author_username, u.avatar AS author_avatar,
-      (SELECT COUNT(*) FROM likes l WHERE l.post_id = a.id) AS likes_count,
-      EXISTS(SELECT 1 FROM likes l WHERE l.post_id = a.id AND l.user_id = ?) AS liked_by_me
-    FROM articles a
-    JOIN users u ON u.id = a.author_id
-  `;
+const SELECT_WITH_AUTHOR = `
+  SELECT
+    a.id, a.title, a.content, a.cover, a.category, a.tags,
+    a.views, a.status, a.created_at, a.updated_at,
+    a.author_id, u.username AS author_username, u.avatar AS author_avatar
+  FROM articles a
+  JOIN users u ON u.id = a.author_id
+`;
+
+async function loadLikesMetadata(postIds, viewerUserId = null) {
+  if (postIds.length === 0) {
+    return { counts: new Map(), liked: new Set() };
+  }
+
+  const placeholders = postIds.map(() => '?').join(',');
+  const [countRows] = await pool.query(
+    `SELECT post_id, COUNT(*) AS cnt FROM likes WHERE post_id IN (${placeholders}) GROUP BY post_id`,
+    postIds
+  );
+  const counts = new Map(
+    countRows.map((r) => [r.post_id, Number(r.cnt) || 0])
+  );
+
+  let liked = new Set();
+  if (viewerUserId) {
+    const [likedRows] = await pool.query(
+      `SELECT post_id FROM likes WHERE user_id = ? AND post_id IN (${placeholders})`,
+      [viewerUserId, ...postIds]
+    );
+    liked = new Set(likedRows.map((r) => r.post_id));
+  }
+
+  return { counts, liked };
 }
 
-function shapeRow(row, { full = true } = {}) {
+function shapeRow(row, likesMeta, { full = true } = {}) {
   if (!row) return null;
   const shaped = {
     id: row.id,
@@ -36,8 +58,8 @@ function shapeRow(row, { full = true } = {}) {
     status: row.status,
     created_at: row.created_at,
     updated_at: row.updated_at,
-    likesCount: Number(row.likes_count) || 0,
-    likedByMe: Number(row.liked_by_me) === 1,
+    likesCount: likesMeta.counts.get(row.id) ?? 0,
+    likedByMe: likesMeta.liked.has(row.id),
     author: {
       id: row.author_id,
       username: row.author_username,
@@ -66,12 +88,13 @@ async function create({ title, content, cover, category, tags, status, authorId 
 }
 
 async function findById(id, viewerUserId = null) {
-  const viewerId = viewerUserId ?? 0;
   const [rows] = await pool.query(
-    `${selectWithAuthorAndLikes()} WHERE a.id = ? LIMIT 1`,
-    [viewerId, id]
+    `${SELECT_WITH_AUTHOR} WHERE a.id = ? LIMIT 1`,
+    [id]
   );
-  return shapeRow(rows[0]);
+  if (!rows[0]) return null;
+  const likesMeta = await loadLikesMetadata([rows[0].id], viewerUserId);
+  return shapeRow(rows[0], likesMeta);
 }
 
 async function findAuthorIdById(id) {
@@ -119,7 +142,6 @@ async function list({
 
   const where = `WHERE ${filters.join(' AND ')}`;
   const offset = (page - 1) * pageSize;
-  const viewerId = viewerUserId ?? 0;
 
   const [countRows] = await pool.query(
     `SELECT COUNT(*) AS total FROM articles a ${where}`,
@@ -128,11 +150,16 @@ async function list({
   const total = countRows[0].total;
 
   const [rows] = await pool.query(
-    `${selectWithAuthorAndLikes()} ${where} ORDER BY a.created_at DESC LIMIT ? OFFSET ?`,
-    [viewerId, ...filterParams, pageSize, offset]
+    `${SELECT_WITH_AUTHOR} ${where} ORDER BY a.created_at DESC LIMIT ? OFFSET ?`,
+    [...filterParams, pageSize, offset]
   );
 
-  return { items: rows.map((r) => shapeRow(r, { full })), total };
+  const likesMeta = await loadLikesMetadata(
+    rows.map((r) => r.id),
+    viewerUserId
+  );
+
+  return { items: rows.map((r) => shapeRow(r, likesMeta, { full })), total };
 }
 
 async function listByAuthor({
@@ -153,7 +180,6 @@ async function listByAuthor({
 
   const where = `WHERE ${filters.join(' AND ')}`;
   const offset = (page - 1) * pageSize;
-  const viewerId = viewerUserId ?? 0;
 
   const [countRows] = await pool.query(
     `SELECT COUNT(*) AS total FROM articles a ${where}`,
@@ -162,11 +188,16 @@ async function listByAuthor({
   const total = countRows[0].total;
 
   const [rows] = await pool.query(
-    `${selectWithAuthorAndLikes()} ${where} ORDER BY a.updated_at DESC LIMIT ? OFFSET ?`,
-    [viewerId, ...filterParams, pageSize, offset]
+    `${SELECT_WITH_AUTHOR} ${where} ORDER BY a.updated_at DESC LIMIT ? OFFSET ?`,
+    [...filterParams, pageSize, offset]
   );
 
-  return { items: rows.map((r) => shapeRow(r, { full })), total };
+  const likesMeta = await loadLikesMetadata(
+    rows.map((r) => r.id),
+    viewerUserId
+  );
+
+  return { items: rows.map((r) => shapeRow(r, likesMeta, { full })), total };
 }
 
 async function update(id, fields, viewerUserId = null) {

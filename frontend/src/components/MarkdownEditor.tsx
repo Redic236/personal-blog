@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import ReactMarkdown from 'react-markdown';
-import rehypeHighlight from 'rehype-highlight';
+import { markdownRehypePlugins } from '@/lib/markdownPlugins';
 import { uploadImage } from '@/api/uploads';
 import { extractApiError } from '@/api/client';
 
@@ -103,7 +103,7 @@ export function MarkdownEditor({
         <div className="md-editor-pane-label">预览</div>
         <div className="md-editor-preview post-content">
           {value.trim() ? (
-            <ReactMarkdown rehypePlugins={[rehypeHighlight]}>{value}</ReactMarkdown>
+            <ReactMarkdown rehypePlugins={markdownRehypePlugins}>{value}</ReactMarkdown>
           ) : (
             <p className="md-editor-placeholder">预览区域</p>
           )}

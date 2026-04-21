@@ -3,16 +3,24 @@ const path = require('path');
 const crypto = require('crypto');
 
 const multer = require('multer');
+const sharp = require('sharp');
 
 const HttpError = require('../utils/httpError');
 
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
 
-const EXT_BY_MIME = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
+const ALLOWED_CLIENT_MIME = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+
+const ALLOWED_SNIFFED_EXT = {
+  jpg: 'jpg',
+  png: 'png',
+  webp: 'webp',
+  gif: 'gif',
 };
 
 const UPLOADS_ROOT = path.resolve(__dirname, '..', '..', 'uploads');
@@ -25,33 +33,42 @@ function currentYearMonthDir() {
   return path.join(IMAGES_ROOT, year, month);
 }
 
-const storage = multer.diskStorage({
-  destination(req, _file, cb) {
-    const dir = currentYearMonthDir();
-    fs.mkdir(dir, { recursive: true }, (err) => {
-      if (err) return cb(err);
-      req._uploadDir = dir;
-      cb(null, dir);
-    });
-  },
-  filename(_req, file, cb) {
-    const ext = EXT_BY_MIME[file.mimetype];
-    if (!ext) return cb(new HttpError(400, '不支持的图片类型'));
-    const name = crypto.randomBytes(16).toString('hex');
-    cb(null, `${name}.${ext}`);
-  },
-});
-
 const imageUpload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: MAX_SIZE },
   fileFilter(_req, file, cb) {
-    if (!EXT_BY_MIME[file.mimetype]) {
+    if (!ALLOWED_CLIENT_MIME.has(file.mimetype)) {
       return cb(new HttpError(400, '只支持 JPG / PNG / WebP / GIF 格式'));
     }
     cb(null, true);
   },
 });
+
+async function persistImageBuffer(buffer) {
+  const { fileTypeFromBuffer } = await import('file-type');
+  const detected = await fileTypeFromBuffer(buffer);
+  if (!detected || !ALLOWED_SNIFFED_EXT[detected.ext]) {
+    throw new HttpError(400, '图片格式校验失败：文件内容与声明类型不符');
+  }
+
+  const ext = ALLOWED_SNIFFED_EXT[detected.ext];
+  const dir = currentYearMonthDir();
+  await fs.promises.mkdir(dir, { recursive: true });
+  const name = crypto.randomBytes(16).toString('hex');
+  const absolutePath = path.join(dir, `${name}.${ext}`);
+
+  if (ext === 'gif') {
+    await fs.promises.writeFile(absolutePath, buffer);
+  } else {
+    let pipeline = sharp(buffer, { failOn: 'error' }).rotate();
+    if (ext === 'jpg') pipeline = pipeline.jpeg({ quality: 85, mozjpeg: true });
+    else if (ext === 'png') pipeline = pipeline.png({ compressionLevel: 9 });
+    else if (ext === 'webp') pipeline = pipeline.webp({ quality: 85 });
+    await pipeline.toFile(absolutePath);
+  }
+
+  return { absolutePath, ext };
+}
 
 function buildPublicUrl(absolutePath) {
   const rel = path.relative(UPLOADS_ROOT, absolutePath).split(path.sep).join('/');
@@ -70,6 +87,7 @@ function handleMulterError(err, _req, _res, next) {
 
 module.exports = {
   imageUpload,
+  persistImageBuffer,
   buildPublicUrl,
   handleMulterError,
   UPLOADS_ROOT,

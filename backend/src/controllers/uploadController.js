@@ -1,12 +1,18 @@
-const { buildPublicUrl } = require('../middleware/upload');
+const {
+  buildPublicUrl,
+  persistImageBuffer,
+} = require('../middleware/upload');
 const HttpError = require('../utils/httpError');
 
-function uploadImage(req, res, next) {
+async function uploadImage(req, res, next) {
   try {
-    if (!req.file) {
+    if (!req.file || !req.file.buffer) {
       throw new HttpError(400, '未收到文件，请确认字段名为 "image"');
     }
-    const url = buildPublicUrl(req.file.path);
+
+    const { absolutePath } = await persistImageBuffer(req.file.buffer);
+    const url = buildPublicUrl(absolutePath);
+
     res.status(201).json({
       success: true,
       data: {
