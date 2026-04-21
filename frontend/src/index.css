@@ -1175,6 +1175,31 @@ h1 {
   cursor: not-allowed;
 }
 
+.comment-thread-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 4px 12px;
+  font-size: 13px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.comment-thread-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.comment-thread-toggle-caret {
+  font-size: 10px;
+  line-height: 1;
+}
+
 .comment-reply-form {
   margin-top: 12px;
   padding-left: 40px;

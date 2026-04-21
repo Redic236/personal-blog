@@ -47,6 +47,26 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
   const [replySubmitting, setReplySubmitting] = useState(false);
   const [replyError, setReplyError] = useState<string | null>(null);
 
+  const [collapsedThreads, setCollapsedThreads] = useState<Set<number>>(new Set());
+
+  function toggleThread(topId: number): void {
+    setCollapsedThreads((prev) => {
+      const next = new Set(prev);
+      if (next.has(topId)) next.delete(topId);
+      else next.add(topId);
+      return next;
+    });
+  }
+
+  function expandThread(topId: number): void {
+    setCollapsedThreads((prev) => {
+      if (!prev.has(topId)) return prev;
+      const next = new Set(prev);
+      next.delete(topId);
+      return next;
+    });
+  }
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -160,6 +180,7 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
             : top
         )
       );
+      expandThread(topLevelId);
       closeReplyForm();
     } catch (err) {
       setReplyError(extractApiError(err));
@@ -322,6 +343,22 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
             )}
 
             {top.replies && top.replies.length > 0 && (
+              <button
+                type="button"
+                className="comment-thread-toggle"
+                onClick={() => toggleThread(top.id)}
+                aria-expanded={!collapsedThreads.has(top.id)}
+              >
+                <span className="comment-thread-toggle-caret" aria-hidden="true">
+                  {collapsedThreads.has(top.id) ? '▶' : '▼'}
+                </span>
+                {collapsedThreads.has(top.id)
+                  ? `展开 ${top.replies.length} 条回复`
+                  : `收起 ${top.replies.length} 条回复`}
+              </button>
+            )}
+
+            {top.replies && top.replies.length > 0 && !collapsedThreads.has(top.id) && (
               <ul className="comment-reply-list">
                 {top.replies.map((r) => (
                   <li key={r.id} className="comment-item comment-item-reply">
