@@ -9,6 +9,13 @@ import type { Comment } from '../types/api';
 
 const PAGE_SIZE = 20;
 const MAX_CONTENT = 1000;
+const LONG_CONTENT_CHARS = 200;
+const LONG_CONTENT_LINES = 5;
+
+function isLongContent(content: string): boolean {
+  if (content.length > LONG_CONTENT_CHARS) return true;
+  return content.split('\n').length > LONG_CONTENT_LINES;
+}
 
 interface CommentSectionProps {
   postId: number;
@@ -48,12 +55,22 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
   const [replyError, setReplyError] = useState<string | null>(null);
 
   const [collapsedThreads, setCollapsedThreads] = useState<Set<number>>(new Set());
+  const [expandedBodies, setExpandedBodies] = useState<Set<number>>(new Set());
 
   function toggleThread(topId: number): void {
     setCollapsedThreads((prev) => {
       const next = new Set(prev);
       if (next.has(topId)) next.delete(topId);
       else next.add(topId);
+      return next;
+    });
+  }
+
+  function toggleBody(commentId: number): void {
+    setExpandedBodies((prev) => {
+      const next = new Set(prev);
+      if (next.has(commentId)) next.delete(commentId);
+      else next.add(commentId);
       return next;
     });
   }
@@ -230,6 +247,9 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
   ): React.ReactNode {
     const canDelete =
       (user?.id === comment.author.id || user?.id === postAuthorId) && isAuthenticated;
+    const long = isLongContent(comment.content);
+    const expanded = expandedBodies.has(comment.id);
+    const clamped = long && !expanded;
     return (
       <>
         <div className="comment-header">
@@ -262,7 +282,19 @@ export function CommentSection({ postId, postAuthorId }: CommentSectionProps) {
             )}
           </div>
         </div>
-        <div className="comment-body">{comment.content}</div>
+        <div className={clamped ? 'comment-body comment-body-clamped' : 'comment-body'}>
+          {comment.content}
+        </div>
+        {long && (
+          <button
+            type="button"
+            className="comment-body-toggle"
+            onClick={() => toggleBody(comment.id)}
+            aria-expanded={expanded}
+          >
+            {expanded ? '收起' : '展开更多'}
+          </button>
+        )}
       </>
     );
   }

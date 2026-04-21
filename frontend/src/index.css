@@ -1231,6 +1231,30 @@ h1 {
   word-break: break-word;
 }
 
+.comment-body-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  position: relative;
+  mask-image: linear-gradient(to bottom, black 70%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, black 70%, transparent);
+}
+
+.comment-body-toggle {
+  margin-top: 6px;
+  padding: 2px 0;
+  font-size: 13px;
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+.comment-body-toggle:hover {
+  text-decoration: underline;
+}
+
 .comment-load-more {
   text-align: center;
   margin-top: 16px;
