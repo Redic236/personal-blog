@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Providers } from './providers';
+import { AppHeader } from '@/components/AppHeader';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -23,7 +24,12 @@ export default function RootLayout({
   return (
     <html lang="zh-CN">
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          <div className="app-shell">
+            <AppHeader />
+            <main className="app-main">{children}</main>
+          </div>
+        </Providers>
       </body>
     </html>
   );

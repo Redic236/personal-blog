@@ -1,66 +1,129 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
 
-export default function Home() {
+import { useEffect, useMemo, useState } from 'react';
+import { listPosts } from '@/api/posts';
+import { extractApiError } from '@/api/client';
+import { useDebounce } from '@/hooks/useDebounce';
+import { PostCard } from '@/components/PostCard';
+import { Pagination } from '@/components/Pagination';
+import type { Post } from '@/types/api';
+
+const PAGE_SIZE = 10;
+const ALL_CATEGORIES = '__all__';
+
+export default function HomePage() {
+  const [items, setItems] = useState<Post[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [category, setCategory] = useState<string>(ALL_CATEGORIES);
+  const [searchInput, setSearchInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [knownCategories, setKnownCategories] = useState<string[]>([]);
+
+  const debouncedKeyword = useDebounce(searchInput.trim(), 300);
+
+  useEffect(() => {
+    setPage(1);
+  }, [category, debouncedKeyword]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    listPosts({
+      page,
+      pageSize: PAGE_SIZE,
+      category: category === ALL_CATEGORIES ? null : category,
+      keyword: debouncedKeyword || null,
+    })
+      .then((result) => {
+        if (cancelled) return;
+        setItems(result.items);
+        setTotal(result.total);
+        setKnownCategories((prev) => {
+          const merged = new Set(prev);
+          for (const p of result.items) {
+            if (p.category) merged.add(p.category);
+          }
+          return Array.from(merged).sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
+        });
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(extractApiError(err));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [page, category, debouncedKeyword]);
+
+  const categoryTabs = useMemo(() => {
+    const set = new Set(knownCategories);
+    if (category !== ALL_CATEGORIES) set.add(category);
+    return [ALL_CATEGORIES, ...Array.from(set)];
+  }, [knownCategories, category]);
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <section>
+      <div className="home-toolbar">
+        <input
+          type="search"
+          className="home-search"
+          placeholder="搜索标题或内容"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
         />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
+      </div>
+
+      <div className="category-tabs" role="tablist">
+        {categoryTabs.map((tab) => {
+          const active = tab === category;
+          return (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              className={active ? 'category-tab active' : 'category-tab'}
+              onClick={() => setCategory(tab)}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+              {tab === ALL_CATEGORIES ? '全部' : tab}
+            </button>
+          );
+        })}
+      </div>
+
+      {error && <p className="form-error" role="alert">{error}</p>}
+
+      {loading && items.length === 0 && <p className="home-empty">加载中…</p>}
+
+      {!loading && !error && items.length === 0 && (
+        <p className="home-empty">暂无文章</p>
+      )}
+
+      <ul className="post-list">
+        {items.map((post) => (
+          <li key={post.id}>
+            <PostCard
+              post={post}
+              onLikeChange={(postId, liked, likesCount) => {
+                setItems((prev) =>
+                  prev.map((p) => (p.id === postId ? { ...p, likedByMe: liked, likesCount } : p))
+                );
+              }}
             />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+          </li>
+        ))}
+      </ul>
+
+      {total > 0 && (
+        <Pagination page={page} pageSize={PAGE_SIZE} total={total} onChange={setPage} />
+      )}
+    </section>
   );
 }
