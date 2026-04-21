@@ -33,6 +33,7 @@ export function PostCard({ post, onLikeChange }: PostCardProps) {
             width={280}
             height={200}
             loading="lazy"
+            unoptimized={post.cover.startsWith('/uploads/')}
           />
         ) : (
           <div className="post-card-cover post-card-cover-placeholder" aria-hidden="true" />

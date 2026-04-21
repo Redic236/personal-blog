@@ -96,6 +96,7 @@ export default async function PostDetailPage({ params }: PageParams) {
             width={1200}
             height={630}
             priority
+            unoptimized={post.cover.startsWith('/uploads/')}
           />
         </div>
       )}
