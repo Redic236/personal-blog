@@ -33,6 +33,7 @@ export interface Post {
   updated_at: string;
   likesCount: number;
   likedByMe: boolean;
+  truncated?: boolean;
   author: PostAuthor;
 }
 

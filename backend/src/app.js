@@ -28,6 +28,7 @@ app.get('/rss.xml', async (req, res, next) => {
     const { items } = await postModel.list({
       page: 1,
       pageSize: site.feedLimit,
+      full: true,
     });
     const feedUrl = `${req.protocol}://${req.get('host')}/rss.xml`;
     const xml = buildRss({ site, feedUrl, posts: items });

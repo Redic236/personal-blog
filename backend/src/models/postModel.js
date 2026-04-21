@@ -2,6 +2,13 @@ const { pool } = require('../config/db');
 
 const UPDATABLE_FIELDS = ['title', 'content', 'cover', 'category', 'tags', 'status'];
 const VALID_STATUSES = new Set(['draft', 'published']);
+const EXCERPT_LEN = 200;
+
+function makeExcerpt(content) {
+  if (!content) return '';
+  if (content.length <= EXCERPT_LEN) return content;
+  return content.slice(0, EXCERPT_LEN) + '…';
+}
 
 function selectWithAuthorAndLikes() {
   return `
@@ -16,12 +23,12 @@ function selectWithAuthorAndLikes() {
   `;
 }
 
-function shapeRow(row) {
+function shapeRow(row, { full = true } = {}) {
   if (!row) return null;
-  return {
+  const shaped = {
     id: row.id,
     title: row.title,
-    content: row.content,
+    content: full ? row.content : makeExcerpt(row.content),
     cover: row.cover,
     category: row.category,
     tags: row.tags,
@@ -37,6 +44,8 @@ function shapeRow(row) {
       avatar: row.author_avatar,
     },
   };
+  if (!full) shaped.truncated = true;
+  return shaped;
 }
 
 async function create({ title, content, cover, category, tags, status, authorId }) {
@@ -75,7 +84,15 @@ async function exists(id) {
   return rows.length > 0;
 }
 
-async function list({ page, pageSize, category, keyword, yearMonth, viewerUserId = null }) {
+async function list({
+  page,
+  pageSize,
+  category,
+  keyword,
+  yearMonth,
+  viewerUserId = null,
+  full = false,
+}) {
   const filters = ["a.status = 'published'"];
   const filterParams = [];
 
@@ -115,10 +132,10 @@ async function list({ page, pageSize, category, keyword, yearMonth, viewerUserId
     [viewerId, ...filterParams, pageSize, offset]
   );
 
-  return { items: rows.map(shapeRow), total };
+  return { items: rows.map((r) => shapeRow(r, { full })), total };
 }
 
-async function listByAuthor({ authorId, status, page, pageSize }) {
+async function listByAuthor({ authorId, status, page, pageSize, full = false }) {
   const filters = ['a.author_id = ?'];
   const filterParams = [authorId];
 
@@ -141,7 +158,7 @@ async function listByAuthor({ authorId, status, page, pageSize }) {
     [authorId, ...filterParams, pageSize, offset]
   );
 
-  return { items: rows.map(shapeRow), total };
+  return { items: rows.map((r) => shapeRow(r, { full })), total };
 }
 
 async function update(id, fields, viewerUserId = null) {
