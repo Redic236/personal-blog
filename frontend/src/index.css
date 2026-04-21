@@ -735,9 +735,8 @@ h1 {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  font-size: 14px;
+  justify-content: center;
+  padding: 6px;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -755,8 +754,7 @@ h1 {
 }
 
 .profile-post-delete-icon {
-  font-size: 16px;
-  line-height: 1;
+  display: block;
 }
 
 .profile-post-link {
