@@ -23,7 +23,7 @@
 
 - [ ] **评论不支持 markdown / HTML** —— 有意为之（防 XSS）。如需支持，引入白名单 sanitizer（如 `sanitize-html` 或 `DOMPurify`），不能直接 `ReactMarkdown`。
 - [ ] **测试遗留账号** —— 数据库里残留 `testuser` / `other` / `alice` / `smoke_*` / `other_*` 等测试用户。清理：`DELETE FROM users WHERE username LIKE 'smoke_%' OR username LIKE 'other_%';`
-- [ ] **shell 编码文章** —— 前期用 git-bash 通过 curl 灌入的 12 篇文章 category 字段是乱码字节（`����`）。清理：`DELETE FROM articles WHERE category NOT IN ('tech','life','生活','技术') AND category IS NOT NULL;`
+- ~~**shell 编码文章**~~ —— 已清理（2026-04-20）
 - [ ] **上传孤儿文件** —— 删除文章时 DB 行走 CASCADE，但 `backend/uploads/images/` 下的文件不会清理。长期需要一个 orphan sweep 脚本。
 
 ## 完成记录（近期）
@@ -32,6 +32,7 @@
 - [x] 2026-04-20 markdown 正文插入图片按钮
 - [x] 2026-04-20 个人中心文章列表的删除按钮
 - [x] 2026-04-20 浏览数 +2 修复（GET 幂等化，新增 `POST /:id/view`）
+- [x] 2026-04-20 清理 12 篇 shell 编码乱码 category 的文章
 
 ---
 
