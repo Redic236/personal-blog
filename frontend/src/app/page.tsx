@@ -46,9 +46,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       )}
 
       <ul className="post-list">
-        {items.map((post) => (
+        {items.map((post, idx) => (
           <li key={post.id}>
-            <PostCard post={post} />
+            <PostCard post={post} priority={idx === 0} />
           </li>
         ))}
       </ul>

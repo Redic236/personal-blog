@@ -10,6 +10,7 @@ import type { Post } from '@/types/api';
 interface PostCardProps {
   post: Post;
   onLikeChange?: (postId: number, liked: boolean, likesCount: number) => void;
+  priority?: boolean;
 }
 
 function formatDate(iso: string): string {
@@ -18,7 +19,7 @@ function formatDate(iso: string): string {
   return d.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
 }
 
-export function PostCard({ post, onLikeChange }: PostCardProps) {
+export function PostCard({ post, onLikeChange, priority = false }: PostCardProps) {
   const [liked, setLiked] = useState(post.likedByMe);
   const [count, setCount] = useState(post.likesCount);
 
@@ -32,7 +33,8 @@ export function PostCard({ post, onLikeChange }: PostCardProps) {
             alt=""
             width={280}
             height={200}
-            loading="lazy"
+            loading={priority ? 'eager' : 'lazy'}
+            priority={priority}
             unoptimized={post.cover.startsWith('/uploads/')}
           />
         ) : (
