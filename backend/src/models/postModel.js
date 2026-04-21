@@ -135,7 +135,14 @@ async function list({
   return { items: rows.map((r) => shapeRow(r, { full })), total };
 }
 
-async function listByAuthor({ authorId, status, page, pageSize, full = false }) {
+async function listByAuthor({
+  authorId,
+  status,
+  page,
+  pageSize,
+  full = false,
+  viewerUserId = null,
+}) {
   const filters = ['a.author_id = ?'];
   const filterParams = [authorId];
 
@@ -146,6 +153,7 @@ async function listByAuthor({ authorId, status, page, pageSize, full = false }) 
 
   const where = `WHERE ${filters.join(' AND ')}`;
   const offset = (page - 1) * pageSize;
+  const viewerId = viewerUserId ?? 0;
 
   const [countRows] = await pool.query(
     `SELECT COUNT(*) AS total FROM articles a ${where}`,
@@ -155,7 +163,7 @@ async function listByAuthor({ authorId, status, page, pageSize, full = false }) 
 
   const [rows] = await pool.query(
     `${selectWithAuthorAndLikes()} ${where} ORDER BY a.updated_at DESC LIMIT ? OFFSET ?`,
-    [authorId, ...filterParams, pageSize, offset]
+    [viewerId, ...filterParams, pageSize, offset]
   );
 
   return { items: rows.map((r) => shapeRow(r, { full })), total };
@@ -185,8 +193,17 @@ async function remove(id) {
   await pool.query('DELETE FROM articles WHERE id = ?', [id]);
 }
 
-async function incrementViews(id) {
-  await pool.query('UPDATE articles SET views = views + 1 WHERE id = ?', [id]);
+async function incrementAndGetViews(id) {
+  const [result] = await pool.query(
+    "UPDATE articles SET views = views + 1 WHERE id = ? AND status = 'published'",
+    [id]
+  );
+  if (result.affectedRows === 0) return null;
+  const [rows] = await pool.query(
+    'SELECT views FROM articles WHERE id = ? LIMIT 1',
+    [id]
+  );
+  return rows[0] ? rows[0].views : null;
 }
 
 async function archiveGroups() {
@@ -209,7 +226,7 @@ module.exports = {
   listByAuthor,
   update,
   remove,
-  incrementViews,
+  incrementAndGetViews,
   archiveGroups,
   VALID_STATUSES,
 };

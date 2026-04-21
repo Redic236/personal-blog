@@ -1,6 +1,7 @@
 const postModel = require('../models/postModel');
 const likeModel = require('../models/likeModel');
 const HttpError = require('../utils/httpError');
+const { postViewDedup } = require('../utils/viewDedup');
 
 const MAX_TITLE = 100;
 const MAX_CONTENT = 50000;
@@ -215,6 +216,7 @@ async function listMine(req, res, next) {
       status,
       page,
       pageSize,
+      viewerUserId: req.user.id,
     });
 
     res.json({
@@ -241,14 +243,29 @@ async function recordView(req, res, next) {
     const id = Number.parseInt(req.params.id, 10);
     if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, '文章 ID 无效');
 
-    const post = await postModel.findById(id);
-    if (!post) throw new HttpError(404, '文章不存在');
-    if (post.status !== 'published') {
-      return res.json({ success: true, data: { views: post.views }, error: null });
+    const viewerKey = req.user ? `u:${req.user.id}` : `ip:${req.ip}`;
+    const dedupKey = `${viewerKey}:${id}`;
+
+    if (!postViewDedup.shouldCount(dedupKey)) {
+      const snapshot = await postModel.findById(id);
+      if (!snapshot || snapshot.status !== 'published') {
+        throw new HttpError(404, '文章不存在');
+      }
+      return res.json({
+        success: true,
+        data: { views: snapshot.views, counted: false },
+        error: null,
+      });
     }
 
-    await postModel.incrementViews(id);
-    res.json({ success: true, data: { views: post.views + 1 }, error: null });
+    const views = await postModel.incrementAndGetViews(id);
+    if (views === null) throw new HttpError(404, '文章不存在');
+
+    res.json({
+      success: true,
+      data: { views, counted: true },
+      error: null,
+    });
   } catch (err) {
     next(err);
   }
