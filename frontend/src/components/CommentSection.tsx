@@ -9,8 +9,8 @@ import type { Comment } from '../types/api';
 
 const PAGE_SIZE = 20;
 const MAX_CONTENT = 1000;
-const LONG_CONTENT_CHARS = 200;
-const LONG_CONTENT_LINES = 5;
+const LONG_CONTENT_CHARS = 300;
+const LONG_CONTENT_LINES = 3;
 
 function isLongContent(content: string): boolean {
   if (content.length > LONG_CONTENT_CHARS) return true;
