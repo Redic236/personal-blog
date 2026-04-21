@@ -130,10 +130,10 @@ export function ProfilePage() {
                 className="profile-post-delete"
                 onClick={() => handleDelete(post)}
                 disabled={isDeleting}
-                title="删除"
                 aria-label={`删除：${post.title}`}
               >
-                {isDeleting ? '…' : '🗑'}
+                <span className="profile-post-delete-icon" aria-hidden="true">🗑</span>
+                <span>{isDeleting ? '删除中…' : '删除'}</span>
               </button>
             </li>
           );

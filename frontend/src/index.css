@@ -733,23 +733,30 @@ h1 {
 
 .profile-post-delete {
   flex-shrink: 0;
-  padding: 6px 10px;
-  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 14px;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
   cursor: pointer;
-  color: #9ca3af;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  color: #d33;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 .profile-post-delete:hover:not(:disabled) {
-  color: #d33;
   border-color: #d33;
-  background: rgba(221, 51, 51, 0.06);
+  background: rgba(221, 51, 51, 0.08);
 }
 .profile-post-delete:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.profile-post-delete-icon {
+  font-size: 16px;
+  line-height: 1;
 }
 
 .profile-post-link {
