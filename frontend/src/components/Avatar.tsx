@@ -34,7 +34,7 @@ export function Avatar({ username, avatar, size = 32, className }: AvatarProps) 
         width={size}
         height={size}
         loading="lazy"
-        unoptimized={avatar.startsWith('/uploads/') || avatar.startsWith('data:')}
+        unoptimized
       />
     );
   }

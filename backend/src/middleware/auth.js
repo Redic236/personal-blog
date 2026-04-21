@@ -14,7 +14,9 @@ function requireAuth(req, res, next) {
   if (!token) return next(new HttpError(401, '未登录'));
 
   try {
-    const payload = jwt.verify(token, jwtCfg.secret);
+    const payload = jwt.verify(token, jwtCfg.secret, {
+      algorithms: [jwtCfg.algorithm],
+    });
     req.user = { id: payload.id, username: payload.username };
     next();
   } catch (err) {

@@ -10,7 +10,9 @@ function optionalAuth(req, res, next) {
   if (!token) return next();
 
   try {
-    const payload = jwt.verify(token, jwtCfg.secret);
+    const payload = jwt.verify(token, jwtCfg.secret, {
+      algorithms: [jwtCfg.algorithm],
+    });
     req.user = { id: payload.id, username: payload.username };
   } catch {
     // invalid/expired token on a public endpoint → treat as anonymous, do not 401

@@ -35,7 +35,7 @@ export function PostCard({ post, onLikeChange, priority = false }: PostCardProps
             height={200}
             loading={priority ? 'eager' : 'lazy'}
             priority={priority}
-            unoptimized={post.cover.startsWith('/uploads/')}
+            unoptimized
           />
         ) : (
           <div className="post-card-cover post-card-cover-placeholder" aria-hidden="true" />

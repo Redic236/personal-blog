@@ -71,7 +71,7 @@ async function login(req, res, next) {
     const token = jwt.sign(
       { id: user.id, username: user.username },
       jwtCfg.secret,
-      { expiresIn: jwtCfg.expiresIn }
+      { expiresIn: jwtCfg.expiresIn, algorithm: jwtCfg.algorithm }
     );
 
     res.json({
